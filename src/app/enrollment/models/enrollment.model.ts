@@ -1,3 +1,4 @@
+import { LessonPopulated } from "@lesson/models/lesson.model";
 
 export interface Enrollment {
   id             : string;
@@ -26,3 +27,12 @@ export interface EnrollmentDetailed {
 }
 
 export type EnrollmentStatus = 'not-started' | 'in-progress' | 'completed';
+
+export interface ResumeLesson {
+  lesson : LessonPopulated;
+  is_course_completed : boolean;
+  position : {
+    index : number;
+    total : number;
+  }
+} 

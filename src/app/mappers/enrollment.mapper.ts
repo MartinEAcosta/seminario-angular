@@ -1,6 +1,7 @@
-import { Enrollment, EnrollmentDetailed } from '@enrollment/models/enrollment.model';
+import { Enrollment, EnrollmentDetailed, ResumeLesson } from '@enrollment/models/enrollment.model';
 import { ApiResponse } from '@shared/models/api.response';
-import { EnrollmentPopulatedResponseDto, EnrollmentResponseDto } from '@enrollment/models/enrollment.response';
+import { EnrollmentPopulatedResponseDto, EnrollmentResponseDto, ResumeLessonResponseDto } from '@enrollment/models/enrollment.response';
+import { LessonMapper } from './lesson.mapper';
 
 
 export class EnrollmentMapper {
@@ -41,5 +42,12 @@ export class EnrollmentMapper {
 
     static mapResponseToEnrollmentDetailedArray ( response : ApiResponse<EnrollmentPopulatedResponseDto[]> ) : EnrollmentDetailed[] {
         return response.data.map( this.mapResponseToEnrollmentDetailed );
+    }
+
+    static mapResponseToResumeLesson ( response : ResumeLessonResponseDto ) : ResumeLesson {
+        return {
+            ...response,
+            lesson : LessonMapper.mapResponseToLessonPopulated( response.lesson ),
+        };
     }
 }

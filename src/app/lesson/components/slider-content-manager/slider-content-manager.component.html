@@ -85,12 +85,15 @@
                 }
                 @else{
                     @if( this.lessonFormState.typeMedia() === 'image' ){
-                        <img 
+                        <img
                         class="figure"
-                        src="{{ lessonFormState.tempMedia() }}" alt=""> 
+                        src="{{ lessonFormState.tempMedia() }}" alt="">
+                    }
+                    @else if( this.lessonFormState.typeMedia() === 'video' ){
+                        <video class="figure" src="{{ lessonFormState.tempMedia() }}"></video>
                     }
                     @else{
-                        <video class="figure" src="{{ lessonFormState.tempMedia() }}"></video>
+                        <p class="text-simple">Contenido no previsualizable</p>
                     }
                 }
             </figure>

@@ -16,6 +16,9 @@
             @if( isLoadingLesson() ){
                 <app-loader />
             }
+            @else if( lessonError() ){
+                <h1 class="error-text">No pudimos cargar la lección. Intentá de nuevo más tarde.</h1>
+            }
             @else if( selectedLesson() && selectedLesson()?.file?.resource_type === 'video' ){
                 <app-vjs-player [options]="{
                         fluid: true,

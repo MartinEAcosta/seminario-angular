@@ -112,8 +112,8 @@ export class SliderContentManagerComponent implements OnDestroy {
   };
 
   onSelectLesson = (lesson: LessonPopulated) => {
+    // `setLessonSelected` ya hace el `patchValuesForm` adentro.
     this.lessonFormState.setLessonSelected(lesson);
-    this.lessonFormState.patchValuesForm(lesson);
     this.lessonFormState.setTempMedia(
       this.lessonFormState.lessonSelected()!.file.url!
     );

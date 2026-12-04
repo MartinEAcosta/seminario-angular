@@ -48,27 +48,12 @@ export class LessonService {
                     );
   }
 
-  public getLessonPopulatedById = ( id_lesson : string ) => {
+  public getLessonPopulatedById = ( id_lesson : string ) : Observable<LessonPopulated> => {
     return this.http
                     .get<ApiResponse<LessonPopulatedResponseDto>>(`${this.baseURL}/populated/${id_lesson}` )
                     .pipe(
                       map( (lessonResponse) => {
                         return LessonMapper.mapResponseToLessonPopulated( lessonResponse.data );
-                      }),
-                      catchError( (error) => {
-                        console.log(error);
-                        return throwError(() => new Error(`${error.errorMessage}`));
-                      }),
-                    );
-  }
-
-  public getNextLesson = ( id_enrollment : string ) : Observable<LessonPopulated> => {
-    return this.http
-                    .get<ApiResponse<LessonPopulatedResponseDto>>(`${this.baseURL}/next/${id_enrollment}` )
-                    .pipe(
-                      map( ( lessonResponse ) => {
-                          console.log(lessonResponse)
-                          return LessonMapper.mapResponseToLessonPopulated( lessonResponse.data );
                       }),
                       catchError( (error) => {
                         console.log(error);

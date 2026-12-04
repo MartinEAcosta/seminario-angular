@@ -1,3 +1,4 @@
+import { LessonContentType } from '@lesson/models/lesson.model';
 
 export interface Module {
   id : string;
@@ -22,7 +23,7 @@ export interface ModulePopulated {
   lessons : {
     id               : string;
     title            : string;
-    content_type     : 'video' | 'document' | null;
+    content_type     : LessonContentType | null;
     duration_minutes : number | null;
   }[];
 }

@@ -1,3 +1,4 @@
+export type LessonContentType = 'video' | 'document' | 'image';
 
 export interface Lesson {
     id           ?: string;
@@ -19,7 +20,7 @@ export interface LessonPopulated {
     file          : {
         id_file : string | null;
         url     : string | null;
-        resource_type : 'image' | 'video' | null;
+        resource_type : LessonContentType | null;
         extension : string | null;
     };
     lesson_number : number;

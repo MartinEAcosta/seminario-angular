@@ -9,8 +9,8 @@ import { ToastService } from '@shared/services/toast/toast.service';
 import { FileService } from '@file/services/file.service';
 import { UserState } from '@user/state/user-state';
 import { AuthMapper } from '@mappers/auth.mapper';
-import { applyFileControlChange, clearFileControlChange } from '@file/utils/file-control-change';
-import { INVALID_MEDIA_TYPE_MESSAGE, isAllowedMediaType } from '@file/utils/allowed-media-type';
+import { clearFileControlChange, selectFileIntoControl } from '@file/utils/file-control-change';
+import { INVALID_IMAGE_TYPE_MESSAGE, isAllowedImageType } from '@file/utils/allowed-media-type';
 import { FormErrorLabelComponent } from '@shared/components/form-error-label/form-error-label.component';
 import { EmailVerificationBannerComponent } from '@auth/components/email-verification-banner/email-verification-banner.component';
 import { RoleLabelPipe } from '@auth/pipes/role-label.pipe';
@@ -70,37 +70,21 @@ export class UserProfilePageComponent implements OnDestroy {
   }
 
   onAvatarSelected( event: Event ): void {
-    const input = event.target as HTMLInputElement;
-    const selected = this.fileService.onFileChanged(event);
-    if( !selected ) return;
+    const result = selectFileIntoControl( event , this.avatarValue() , this.avatarPreview , {
+      maxBytes           : MAX_AVATAR_BYTES,
+      maxSizeMessage     : 'La imagen supera los 2 MB. Elegí una más liviana.',
+      isAllowedType      : isAllowedImageType,
+      invalidTypeMessage : INVALID_IMAGE_TYPE_MESSAGE,
+    });
 
-    // `onFileChanged` ya creó el object URL, así que todo camino de rechazo tiene
-    // que liberarlo (ver SPEC 16) y limpiar el input: sin eso, volver a elegir el
-    // MISMO archivo no dispara 'change' y no habría un segundo mensaje, y el input
-    // mostraría el nombre del archivo rechazado mientras el FormControl conserva
-    // el anterior.
-    const reject = ( message : string ) : void => {
-      URL.revokeObjectURL( selected.previewURL );
-      input.value = '';
-      // Advertencia y no error: el archivo que el usuario eligió no sirve, pero
-      // nada falló del lado del sistema y el camino para corregirlo es obvio.
-      this.toastService.showWarning( message );
-    };
-
-    if( !isAllowedMediaType( selected.file ) ){
-      reject( INVALID_MEDIA_TYPE_MESSAGE );
+    // Advertencia y no error: el archivo que el usuario eligió no sirve, pero
+    // nada falló del lado del sistema y el camino para corregirlo es obvio.
+    if( result.status === 'rejected' ){
+      this.toastService.showWarning( result.message );
       return;
     }
 
-    // El form tiene `fileMaxSizeValidator(2_000_000)`, pero un control inválido
-    // solo deshabilita el botón: sin este mensaje el usuario no sabe por qué.
-    if( selected.file.size > MAX_AVATAR_BYTES ){
-      reject('La imagen supera los 2 MB. Elegí una más liviana.');
-      return;
-    }
-
-    this.avatarRemoved.set(false);
-    applyFileControlChange( this.avatarValue(), this.avatarPreview, selected );
+    if( result.status === 'accepted' ) this.avatarRemoved.set(false);
   }
 
   onRemoveAvatar( input: HTMLInputElement ): void {

@@ -4,7 +4,7 @@
 
         <div class="container-options">
             <div class="container-thumbnail-selector">
-                <app-thumbnail-selector class="thumbnail-selector" [folder]="'course'"/>
+                <app-thumbnail-selector class="thumbnail-selector" />
             </div>
 
             <div class="container-lessons-thumbnails">
@@ -30,13 +30,13 @@
                                     class="card-thumbnail thumbnail-lesson"
                                     >
                                     <figure class="figure">
-                                        @if( lessonFormState.lessonSelected()?.id === lesson.id && lessonFormState.tempMedia( ) != null ){
+                                        @if( lessonFormState.lessonSelected()?.id === lesson.id && lessonFormState.mediaSrc() != null ){
                                             @if( lessonFormState.lessonSelected()?.file?.resource_type === 'image'){
                                                 <img class="thumbnail-lesson" 
-                                                        src="{{lessonFormState.tempMedia()}}" alt="">
+                                                        src="{{lessonFormState.mediaSrc()}}" alt="">
                                             }
                                             @else {
-                                                <video src="{{lessonFormState.tempMedia()}}"></video>"
+                                                <video src="{{lessonFormState.mediaSrc()}}"></video>"
                                             }
                                         }
                                         @else if ( lesson.file.url != null ) {
@@ -66,18 +66,8 @@
         class="container-lesson">
 
         <div class="container-media-preview">
-            <!-- Inerte: ver SPEC 16, deuda 1.1. El (change) descartaba el resultado,
-                 así que elegir un archivo nunca hizo nada. -->
-            <input
-                type="file"
-                id="slider-lesson-media-file"
-                name="file"
-                class="input-file"
-                accept="image/* , video/*"
-                disabled
-            />
             <figure class="figure-attach">
-                @if( lessonFormState.lessonSelected() === null || lessonFormState.tempMedia() === null ){
+                @if( lessonFormState.lessonSelected() === null || lessonFormState.mediaSrc() === null ){
                     <img
                         class="attach-icon" 
                         src="./assets/attach-icon.svg" alt="Attach Icon">
@@ -87,10 +77,10 @@
                     @if( this.lessonFormState.typeMedia() === 'image' ){
                         <img 
                         class="figure"
-                        src="{{ lessonFormState.tempMedia() }}" alt=""> 
+                        src="{{ lessonFormState.mediaSrc() }}" alt=""> 
                     }
                     @else{
-                        <video class="figure" src="{{ lessonFormState.tempMedia() }}"></video>
+                        <video class="figure" src="{{ lessonFormState.mediaSrc() }}"></video>
                     }
                 }
             </figure>

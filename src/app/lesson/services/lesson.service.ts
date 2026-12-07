@@ -1,13 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, of, switchMap, throwError } from 'rxjs';
+import { catchError, map, Observable, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 import { LessonMapper } from '@mappers/lesson.mapper';
 import { Lesson, LessonPopulated, SaveLessonDto } from '@lesson/models/lesson.model';
 import { ApiResponse } from '@shared/models/api.response';
 import { LessonPopulatedResponseDto, LessonResponseDto } from '@lesson/models/lesson.response';
-import { FileService } from '@file/services/file.service';
 
 @Injectable({
   providedIn: 'root'
@@ -16,7 +15,6 @@ export class LessonService {
 
   private http = inject(HttpClient);
   private baseURL : string = `${environment.apiURL}lessons`;
-  private fileService = inject(FileService);
   
   constructor() { }
 
@@ -77,47 +75,21 @@ export class LessonService {
                     );
   }
 
-  public saveLesson = ( lessonRequest : SaveLessonDto , file : File | null = null ) : Observable<Lesson> => {
+  // Solo guarda los datos. El medio se sube aparte, desde el componente, con
+  // el id ya conocido (mismo flujo que el avatar y la portada del curso).
+  public saveLesson = ( lessonRequest : SaveLessonDto ) : Observable<Lesson> => {
     const { id , ...rest } = lessonRequest;
+    const request$ = id
+      ? this.http.put<ApiResponse<LessonResponseDto>>(`${this.baseURL}/update/${id}` , lessonRequest )
+      : this.http.post<ApiResponse<LessonResponseDto>>(`${this.baseURL}/new` , rest );
 
-    if( id ){
-      return this.http
-            .put<ApiResponse<LessonResponseDto>>(`${this.baseURL}/update/${id}` , lessonRequest )
-            .pipe(
-              map( (lessonResponse) =>{
-                return LessonMapper.mapResponseToLesson( lessonResponse.data );
-              }),
-              switchMap( (lesson) => {
-                if( file ){
-                  return this.fileService.uploadFile( 'lesson' , id , file ).pipe( map( () => lesson ) );
-                }
-                return of( lesson );
-              }),
-              catchError( ({ error }) => {
-                console.log(error)
-                return throwError(() => new Error(`${error.errorMessage}`));
-              }),
-            );
-    }
-    else{
-      return this.http
-                  .post<ApiResponse<LessonResponseDto>>(`${this.baseURL}/new` , rest )
-                  .pipe(
-                    map( (lessonResponse) =>{
-                      return LessonMapper.mapResponseToLesson( lessonResponse.data );
-                    }),
-                    switchMap( (lesson) => {
-                      if( file ){
-                        return this.fileService.uploadFile( 'lesson' , lesson.id! , file ).pipe( map( () => lesson ) );
-                      }
-                      return of( lesson );
-                    }),
-                    catchError( ({ error }) => {
-                      console.log(error)
-                      return throwError(() => new Error(`${error.errorMessage}`));
-                    }),
-                  );
-    }
+    return request$.pipe(
+      map( (lessonResponse) => LessonMapper.mapResponseToLesson( lessonResponse.data ) ),
+      catchError( ({ error }) => {
+        console.error(error?.errorMessage);
+        return throwError(() => new Error(`${error?.errorMessage}`));
+      }),
+    );
   }
 
   public deleteLesson = ( id_lesson : string ) : Observable<boolean> => {

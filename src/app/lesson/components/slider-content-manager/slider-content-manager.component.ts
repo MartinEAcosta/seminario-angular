@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, OnDestroy } from '@angular/core';
+import { Component, inject, input, OnDestroy } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, of, tap } from 'rxjs';
@@ -66,19 +66,6 @@ export class SliderContentManagerComponent implements OnDestroy {
     },
   });
 
-  constructor() {
-    effect(() => {
-      if (
-        this.lessonFormState.lessonSelected() != undefined &&
-        this.lessonFormState.lessonSelected()?.file.url != null
-      ) {
-        this.lessonFormState.setTempMedia(
-          this.lessonFormState.lessonSelected()!.file.url!
-        );
-      }
-    });
-  }
-
   ngOnDestroy() {
     this.lessonFormState.reset();
   }
@@ -113,10 +100,6 @@ export class SliderContentManagerComponent implements OnDestroy {
 
   onSelectLesson = (lesson: LessonPopulated) => {
     this.lessonFormState.setLessonSelected(lesson);
-    this.lessonFormState.patchValuesForm(lesson);
-    this.lessonFormState.setTempMedia(
-      this.lessonFormState.lessonSelected()!.file.url!
-    );
     this.lessonFormState.setIsLessonFormVisible(true);
   };
 

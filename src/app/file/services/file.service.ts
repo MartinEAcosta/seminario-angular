@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 import { FileMapper } from '@mappers/file.mapper';
 import { ApiResponse } from '@shared/models/api.response';
 import { FileResponseDto } from '@file/models/file.response';
-import { ResourceValidTypes, SelectedFile, UploadedFile, UploadFolder } from '@file/models/file.model';
+import { UploadedFile, UploadFolder } from '@file/models/file.model';
 
 @Injectable({
   providedIn: 'root'
@@ -87,23 +87,6 @@ export class FileService {
                                     }),
                                     catchError( ( error ) => throwError( () => error ) ),
                                   )
-  }
-
-  public onFileChanged = ( event : Event ) : SelectedFile | null => {
-    const fileChanged = ( event.target as HTMLInputElement ).files?.[0];
-    if( !fileChanged ) return null;
-
-    // Ya no valida el tipo: la regla vive en `isAllowedMediaType`
-    // (@file/utils/allowed-media-type) y el componente decide si muestra el
-    // rechazo y por qué canal (ver SPEC 16). Por eso `mediaType` se castea —
-    // acá todavía puede ser cualquier cosa que el usuario haya elegido, y el
-    // object URL ya está creado antes de que nadie valide: el llamador que
-    // rechaza el archivo tiene que liberarlo con `URL.revokeObjectURL`.
-    return {
-      file : fileChanged,
-      previewURL : URL.createObjectURL(fileChanged),
-      mediaType : fileChanged.type.split('/')[0] as ResourceValidTypes,
-    };
   }
 
 }

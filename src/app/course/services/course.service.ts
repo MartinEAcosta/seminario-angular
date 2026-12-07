@@ -7,7 +7,6 @@ import { Course, CourseDTO, CoursePopulated } from '@course/models/course.model'
 import { CourseMapper } from '@mappers/course.mapper';
 import { ApiResponse, PaginationResponse, PaginationResponseDto } from '@shared/models/api.response';
 import { CoursePopulatedResponseDto, CourseResponseDto } from '@course/models/course.response';
-import { FileService } from '@file/services/file.service';
 import { PaginationMapper } from '@mappers/pagination.mapper';
 import { CourseSearchQuery } from '@shared/search/models/course-search.model';
 import { CourseQueryMapper } from '@mappers/course-query.mapper';
@@ -18,7 +17,6 @@ import { CourseQueryMapper } from '@mappers/course-query.mapper';
 })
 export class CourseService {
 
-  private fileService = inject(FileService);
   private http = inject(HttpClient);
   private baseURL: string = `${environment.apiURL}courses`;
 
@@ -76,46 +74,22 @@ export class CourseService {
                       )
   }
 
-  public saveCourse = ( courseRequest: CourseDTO, file: File | null = null ): Observable<Course> => {
+  // Solo guarda los datos. La portada se sube aparte, desde el componente,
+  // después de tener el id (mismo flujo que el avatar del perfil): así un fallo
+  // de la subida no hace que un curso ya creado parezca no guardado.
+  public saveCourse = ( courseRequest: CourseDTO ): Observable<Course> => {
     const { id, ...rest } = courseRequest;
-    let course;
-    if (id) {
-      course = this.http
-        .put<ApiResponse<CourseResponseDto>>(`${this.baseURL}/update/${id}`, rest)
-        .pipe(
-          map((courseResponse) => {
-            course = CourseMapper.mapResponseToCourse(courseResponse.data);
-            if( file ){
-              this.fileService.uploadFile( 'course' , course.id , file ).subscribe()
-            }
-            return course;
-          }),
-          catchError(({ error }) => {
-            console.log(error);
-            return throwError(() => new Error(`${error.errorMessage}`));
-          })
-        );
-    } 
-    else {
-      course = this.http
-        .post<ApiResponse<CourseResponseDto>>(`${this.baseURL}/new`, rest)
-        .pipe(
-          map((courseResponse) => {
-            course = CourseMapper.mapResponseToCourse(courseResponse.data);
-            if( file ){
-              this.fileService.uploadFile( 'course' , course.id , file ).subscribe()
-            }
-            return course;
-          }),
-          catchError(({ error }) => {
-            console.log(error);
-            console.error(error.errorMessage);
-            return throwError(() => new Error(`${error.errorMessage}`));
-          })
-        );
+    const request$ = id
+      ? this.http.put<ApiResponse<CourseResponseDto>>(`${this.baseURL}/update/${id}`, rest)
+      : this.http.post<ApiResponse<CourseResponseDto>>(`${this.baseURL}/new`, rest);
 
-      }
-    return course;
+    return request$.pipe(
+      map((courseResponse) => CourseMapper.mapResponseToCourse(courseResponse.data)),
+      catchError(({ error }) => {
+        console.error(error?.errorMessage);
+        return throwError(() => new Error(`${error?.errorMessage}`));
+      })
+    );
   };
 
   public deleteCourse = (id: string): Observable<boolean> => {

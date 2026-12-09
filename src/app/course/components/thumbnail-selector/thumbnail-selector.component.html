@@ -1,33 +1,20 @@
 <div class="container-thumbnail">
-    <!-- Inerte: el (change) que llamaba a onFileChanged descartaba el resultado, así
-         que elegir una portada nunca hizo nada (nadie llama setThumbnailFile). Queda
-         deshabilitado para no aparentar lo contrario (ver SPEC 16, deuda 1.1). -->
     <input
         type="file"
         id="course-thumbnail-file"
         name="file"
         class="input-file"
         accept="image/*"
-        disabled
+        aria-label="Seleccionar una portada"
+        (change)="onThumbnailSelected( $event )"
     />
     <div class="figure thumbnail-figure">
-        @if( folder() === 'course' ){
-            @if( this.courseFormState.tempThumbnail() ){
-                <img [src]="this.courseFormState.tempThumbnail()" alt="" class="thumbnail-image">
-            }
-            @else{
-                <img src="assets/image-icon.svg" alt="" class="not-selected-thumnail">
-                <p class="text-simple">Seleccionar una portada</p>
-            }
+        @if( courseFormState.thumbnailSrc() ){
+            <img [src]="courseFormState.thumbnailSrc()" alt="" class="thumbnail-image">
         }
-        @else if( folder() === 'lesson') {
-            @if( this.lessonFormState.tempMedia() ){
-                <img [src]="this.lessonFormState.tempMedia()" alt="" class="thumbnail-image">
-            }
-            @else{
-                <img src="assets/image-icon.svg" alt="" class="not-selected-thumnail">
-                <p class="text-simple">Seleccionar una portada</p>
-            }
+        @else{
+            <img src="assets/image-icon.svg" alt="" class="not-selected-thumnail">
+            <p class="text-simple">Seleccionar una portada</p>
         }
     </div>
 </div>

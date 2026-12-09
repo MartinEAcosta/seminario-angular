@@ -8,7 +8,9 @@ import { UserState } from '@user/state/user-state';
 import { LessonMapper } from '@mappers/lesson.mapper';
 import { CourseService } from '@course/services/course.service';
 import { ToastService } from '@shared/services/toast/toast.service';
-import { LessonFormState } from '@lesson/state/lesson-form/lesson-form-state';
+import { LessonFormState, MAX_LESSON_MEDIA_BYTES } from '@lesson/state/lesson-form/lesson-form-state';
+import { FileService } from '@file/services/file.service';
+import { mediaFileRules, selectFileIntoControl } from '@file/utils/file-control-change';
 
 @Component({
   selector: 'app-form-lesson',
@@ -25,6 +27,7 @@ export class FormLessonComponent {
   public lessonService = inject(LessonService);
   public lessonFormState = inject(LessonFormState);
   private toastService = inject(ToastService);
+  private fileService = inject(FileService);
 
   idCourse = input.required<string>();
 
@@ -35,23 +38,61 @@ export class FormLessonComponent {
 
   public onSaveLesson = () => {
     this.lessonFormState.lessonForm.markAllAsTouched();
-    if( this.lessonFormState.lessonForm.valid ){
-      const uid = this.userState.id();
-      if( !uid ) return;
+    if( !this.lessonFormState.lessonForm.valid ) return;
 
-      const dto = LessonMapper.mapToCreateLessonDto( this.lessonFormState.lessonForm );
-      let lessonDto = {
-        ...dto,
-        id : this.lessonFormState.lessonSelected()?.id,
-        id_course : this.idCourse(),
-        id_file : this.lessonFormState.lessonSelected()?.file.id_file ?? undefined,
-      };
-      return this.lessonService.saveLesson( lessonDto , this.lessonFormState.mediaFile() ).subscribe({
-        next  : () => this.saved.emit(),
-        error : () => this.toastService.showError('No pudimos guardar la lección. Probá de nuevo.'),
-      });
+    const uid = this.userState.id();
+    if( !uid ) return;
+
+    const dto = LessonMapper.mapToCreateLessonDto( this.lessonFormState.lessonForm );
+    const lessonDto = {
+      ...dto,
+      id : this.lessonFormState.lessonSelected()?.id,
+      id_course : this.idCourse(),
+      id_file : this.lessonFormState.lessonSelected()?.file.id_file ?? undefined,
+    };
+
+    this.lessonService.saveLesson( lessonDto ).subscribe({
+      next  : ( lesson ) => this.uploadMedia( lesson.id ?? lessonDto.id ),
+      error : () => this.toastService.showError('No pudimos guardar la lección. Probá de nuevo.'),
+    });
+  }
+
+  onMediaSelected( event : Event ) : void {
+    const result = selectFileIntoControl( event , this.lessonFormState.mediaControl , this.lessonFormState.mediaPreview , mediaFileRules( MAX_LESSON_MEDIA_BYTES ) );
+
+    if( result.status === 'rejected' ){
+      this.toastService.showWarning( result.message );
+      return;
     }
-    return;
+
+    if( result.status === 'accepted' ){
+      const type = result.selected.mediaType;
+      this.lessonFormState.setTypeMedia( type === 'image' || type === 'video' ? type : null );
+    }
+  }
+
+  // Igual que el avatar y la portada: el medio se sube cuando la lección ya
+  // tiene id. Si la subida falla, la lección igual quedó guardada.
+  private uploadMedia = ( idLesson : string | undefined ) : void => {
+    const file = this.lessonFormState.mediaControl.value;
+
+    if( !file || !idLesson ){
+      this.finishSave();
+      return;
+    }
+
+    this.fileService.uploadFile( 'lesson' , idLesson , file ).subscribe({
+      next  : () => this.finishSave(),
+      error : () => {
+        this.toastService.showWarning('La lección se guardó, pero no pudimos subir el archivo.');
+        this.finishSave();
+      },
+    });
+  }
+
+  private finishSave = () : void => {
+    this.lessonFormState.clearMediaSelection();
+    this.saved.emit();
   }
 
   onCancel = () => {

@@ -10,3 +10,8 @@ export const isAllowedMediaType = ( file : File ) : boolean => {
   const kind = file.type.split('/')[0];
   return kind === 'image' || kind === 'video';
 };
+
+// Para los selectores que solo muestran una imagen (avatar, portada del curso).
+export const INVALID_IMAGE_TYPE_MESSAGE = 'Tipo de archivo no válido. Por favor, selecciona una imagen.';
+
+export const isAllowedImageType = ( file : File ) : boolean => file.type.split('/')[0] === 'image';

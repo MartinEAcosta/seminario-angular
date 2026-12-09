@@ -26,10 +26,10 @@ Runtime dependencies are deliberately few: Angular + `rxjs`, `video.js`, `@merca
 
 **`ng test` cannot build at all** (pre-existing, not caused by your change). Root cause: `angular.json`'s test `styles` references `node_modules/@videojs/themes/dist/fantasy/index.css`, and `@videojs/themes` is in neither `package.json` nor `node_modules`. The `build` target only pulls `src/styles.scss`, so **production builds are fine** — only the test target is broken. Drop that style entry or install the package before trusting any test output.
 
-Behind that, **8 specs don't compile**, in two flavours:
+Behind that, **7 specs don't compile**, in two flavours:
 
 - *Import path points nowhere*: `shared/pages/explore/explore-page.spec.ts` (imports `./explore-page/explore-page.component`, real file is `./explore-page`), `shared/pagination/services/pagination.service.spec.ts` (imports `../pagination.service`, real file is the sibling `./pagination.service`), `lesson/state/lesson-form/lesson-form-state.spec.ts` (imports `../lesson/lesson-form-state`, real file is the sibling).
-- *File exists, imported symbol doesn't*: `EnrollmentStateService`→`EnrollmentState`, `CourseFormStateService`→`CourseFormState`, `BuyPageComponent`→`BuyPage`, `SliderContenManagerComponent`→`SliderContentManagerComponent`, `BtnAddToCartComponent`→`BtnBorderThinComponent`, `BtnBuyComponent`→`BtnPrimaryComponent`, `SearchFilterBarComponent`→`SearchBarComponent`. Most are leftovers from renames the specs never followed.
+- *File exists, imported symbol doesn't*: `EnrollmentStateService`→`EnrollmentState`, `CourseFormStateService`→`CourseFormState`, `BuyPageComponent`→`BuyPage`, `BtnAddToCartComponent`→`BtnBorderThinComponent`, `BtnBuyComponent`→`BtnPrimaryComponent`, `SearchFilterBarComponent`→`SearchBarComponent`. Most are leftovers from renames the specs never followed.
 
 ## Working agreement
 

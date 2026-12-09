@@ -1,7 +1,7 @@
 <form class="form-body-grid" [formGroup]="courseFormState.courseForm" (ngSubmit)="onSubmit()">
 
     <div class="container-thumbnail">
-        <app-thumbnail-selector [folder]="'course'" />
+        <app-thumbnail-selector />
     </div>
 
     <div class="form-course">
@@ -77,8 +77,8 @@
                 </button>
 
                 <div class="container-actions-right">
-                    <label for="file" class="btn btn-thumbnail">
-                        {{ courseFormState.tempThumbnail() ? 'Reemplazar portada' : 'Agregar portada' }}
+                    <label for="course-thumbnail-file" class="btn btn-thumbnail">
+                        {{ courseFormState.thumbnailSrc() ? 'Reemplazar portada' : 'Agregar portada' }}
                     </label>
                     <button
                         class="btn btn-create"

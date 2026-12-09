@@ -19,18 +19,17 @@
     <div class="lesson-fields">
         <div class="lesson-media-wrap">
             <div class="lesson-media">
-                <!-- Inerte: ver SPEC 16, deuda 1.1. El (change) descartaba el resultado,
-                     así que elegir un archivo nunca hizo nada. -->
                 <input
                     type="file"
                     id="lesson-media-file"
                     name="file"
                     class="input-file"
-                    accept="image/* , video/*"
-                    disabled
+                    accept="image/*,video/*"
+                    aria-label="Seleccionar el archivo de la lección"
+                    (change)="onMediaSelected( $event )"
                 />
                 <figure class="figure-attach">
-                    @if( lessonFormState.tempMedia() === null ){
+                    @if( lessonFormState.mediaSrc() === null ){
                         <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 15V4" />
                             <path d="M8 8l4-4 4 4" />
@@ -42,7 +41,7 @@
                         @if( this.lessonFormState.typeMedia() === 'image' ){
                             <img
                             class="figure"
-                            src="{{ lessonFormState.tempMedia() }}" alt="">
+                            src="{{ lessonFormState.mediaSrc() }}" alt="">
                         }
                         @else if( this.lessonFormState.typeMedia() === 'video' ){
                             <video class="figure" src="{{ lessonFormState.tempMedia() }}"></video>
@@ -60,9 +59,9 @@
                 </figure>
             </div>
 
-            @if( lessonFormState.tempMedia() !== null ){
+            @if( lessonFormState.mediaSrc() !== null ){
                 <div class="media-actions">
-                    <label for="file" class="btn-replace">
+                    <label for="lesson-media-file" class="btn-replace">
                         <svg class="replace-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M20 11a8 8 0 0 0-14.93-3.36M4 13a8 8 0 0 0 14.93 3.36" />
                             <path d="M4 4v5h5" />

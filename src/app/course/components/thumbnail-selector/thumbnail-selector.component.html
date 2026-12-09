@@ -1,15 +1,13 @@
 <div class="container-thumbnail">
-    @if( editable() ){
-        <input
-            type="file"
-            id="course-thumbnail-file"
-            name="file"
-            class="input-file"
-            accept="image/*"
-            aria-label="Seleccionar una portada"
-            (change)="onThumbnailSelected( $event )"
-        />
-    }
+    <input
+        type="file"
+        id="course-thumbnail-file"
+        name="file"
+        class="input-file"
+        accept="image/*"
+        aria-label="Seleccionar una portada"
+        (change)="onThumbnailSelected( $event )"
+    />
     <div class="figure thumbnail-figure">
         @if( courseFormState.thumbnailSrc() ){
             <img [src]="courseFormState.thumbnailSrc()" alt="" class="thumbnail-image">

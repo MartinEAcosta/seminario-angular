@@ -1,6 +1,12 @@
-import { inject, Injectable, signal } from '@angular/core';
-import { FormBuilder, Validators } from '@angular/forms';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { LessonPopulated } from '../../models/lesson.model';
+import { FilePreviewControl } from '@file/models/file-preview-control';
+import { FormUtils } from '@utils/form-utils';
+
+// Por debajo del límite de express-fileupload en el backend (50 MiB). Sin `abortOnLimit` allá, un
+// archivo más grande se sube truncado sin error, así que el corte va acá.
+export const MAX_LESSON_MEDIA_BYTES = 50_000_000;
 
 @Injectable({
   providedIn: 'root'
@@ -13,13 +19,19 @@ export class LessonFormState {
       description : [ '' , [ Validators.required,  Validators.minLength(6) ] ],
       id_module : [ '' , [ Validators.required ] ],
       lesson_number : [ 0 , [ Validators.required , Validators.min(0) ] ],
+      // Mismo patrón que el avatar y la portada: el File vive en el form y se
+      // sube después de guardar la lección (el endpoint necesita el id).
+      media : this.fb.control<File | null>( null , [ FormUtils.fileMaxSizeValidator(MAX_LESSON_MEDIA_BYTES) ] ),
   });
 
   public lessons = signal<LessonPopulated[]>([]);
   public lessonSelected = signal<LessonPopulated | null>( null );
 
-  public mediaFile = signal<File | null>(null);
+  // `tempMedia` es la URL del medio ya guardado; `mediaPreview` el archivo
+  // recién elegido, que gana al mostrarse.
   public tempMedia = signal<string | null>(null);
+  public mediaPreview = new FilePreviewControl( );
+  public mediaSrc = computed<string | null>( () => this.mediaPreview.preview() || this.tempMedia() );
   public typeMedia = signal<'image' | 'video' | null>(null);
   public isLessonFormVisible = signal<boolean>( false );
   public isModulePopUpVisible = signal<boolean>( false );
@@ -28,9 +40,20 @@ export class LessonFormState {
   public reset () : void  {
     this.lessons.set([]);
     this.lessonForm.reset();
-    this.mediaFile.set(null);
+    this.clearMediaSelection();
     this.tempMedia.set(null);
     this.isLessonFormVisible.set(false);
+  }
+
+  public get mediaControl () : FormControl<File | null> {
+    return this.lessonForm.controls.media;
+  }
+
+  // Descarta el archivo elegido y no guardado. Se llama al cambiar de lección:
+  // el servicio es root, así que si no, el archivo se colaría en la siguiente.
+  public clearMediaSelection () : void {
+    this.mediaControl.reset( null );
+    this.mediaPreview.reset();
   }
 
   public setLessons = ( lessons : LessonPopulated[] ) => {
@@ -41,8 +64,10 @@ export class LessonFormState {
     this.lessonSelected.set( lesson );
     if( lesson ){
      this.patchValuesForm( lesson );
+     return;
     }
-    console.log(this.lessonSelected())
+    this.clearMediaSelection();
+    this.tempMedia.set( null );
   }
 
   public setIsLessonFormVisible = ( bol : boolean ) => {
@@ -67,10 +92,6 @@ export class LessonFormState {
     this.tempMedia.set( url );
   }
 
-  public setMediaFile ( file : File | null ) : void {
-    this.mediaFile.set( file );
-  }
-
   public setTypeMedia( type : 'image' | 'video' | null ) : void {
     this.typeMedia.set( type );
   }
@@ -90,7 +111,10 @@ export class LessonFormState {
       description: lesson.description,
       id_module: lesson.id_module,
       lesson_number: lesson.lesson_number,
+      media: null,
     });
+    this.mediaPreview.reset();
+    this.setTempMedia( lesson.file.url ?? null );
     this.setTypeMedia( lesson.file.resource_type );
   }
 
@@ -114,8 +138,6 @@ export class LessonFormState {
       lesson_number: this.lessons().at(-1) ? +this.lessons().at(-1)!.lesson_number!+1 : 0,
       uploaded_at: new Date(),
     };
-    this.setTempMedia(null);
-    this.setMediaFile(null);
     this.setLessonSelected(newLesson);
     this.lessons.set([...this.lessons() , newLesson]);
     return newLesson;

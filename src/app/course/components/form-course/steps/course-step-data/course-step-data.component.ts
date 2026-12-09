@@ -32,7 +32,7 @@ export class CourseStepDataComponent {
   private courseService = inject(CourseService);
   private toastService = inject(ToastService);
 
-  public fileService = inject(FileService);
+  private fileService = inject(FileService);
   public courseFormState = inject(CourseFormState);
 
   onSubmit = ( ) : void => {
@@ -43,37 +43,56 @@ export class CourseStepDataComponent {
     if( !uid ) return;
 
     const savedCourse = this.courseFormState.savedCourse();
+    const dto = CourseMapper.mapToCourseDto( this.courseFormState.courseForm , true );
+    const isCreating = !savedCourse;
 
-    if( !savedCourse ){
-      const createDto = CourseMapper.mapToCourseDto( this.courseFormState.courseForm , true );
-
-      this.courseService.saveCourse( createDto , this.courseFormState.thumbnailFile() )
-                          .subscribe({
-                            next : ( created ) => {
-                              this.courseFormState.setSavedCourse( created );
-                              this.router.navigate( ['../content'] , { relativeTo : this.activatedRoute } );
-                            },
-                            error : () => this.toastService.showError('No pudimos crear el curso. Probá de nuevo.'),
-                          });
+    if( savedCourse ){
+      dto.id = savedCourse.id;
+      // La portada solo la asigna /file; se reenvía la actual para no pisarla.
+      dto.id_file = savedCourse.id_file ?? undefined;
+      dto.thumbnail_url = savedCourse.thumbnail_url ?? undefined;
     }
-    else{
-      const updateDto = CourseMapper.mapToCourseDto( this.courseFormState.courseForm , true );
-      updateDto.id = savedCourse.id;
 
-      if( !this.courseFormState.thumbnailFile() ){
-        updateDto.id_file = savedCourse.id_file ?? undefined;
-        updateDto.thumbnail_url = savedCourse.thumbnail_url ?? undefined;
-      }
+    this.courseService.saveCourse( dto ).subscribe({
+      next  : ( course ) => this.uploadThumbnail( course , isCreating ),
+      error : () => this.toastService.showError(
+        isCreating ? 'No pudimos crear el curso. Probá de nuevo.' : 'No pudimos guardar los cambios. Probá de nuevo.'
+      ),
+    });
+  }
 
-      this.courseService.saveCourse( updateDto , this.courseFormState.thumbnailFile() )
-                          .subscribe({
-                            next : ( updated ) => {
-                              this.courseFormState.setSavedCourse( updated );
-                              this.toastService.showSuccess('Cambios guardados.');
-                            },
-                            error : () => this.toastService.showError('No pudimos guardar los cambios. Probá de nuevo.'),
-                          });
+  // Igual que el avatar del perfil: la portada se sube recién cuando el curso
+  // tiene id. Si la subida falla el curso igual quedó guardado, así que se
+  // registra como guardado (reintentar no lo duplica) y se avisa con warning.
+  private uploadThumbnail = ( course : Course , isCreating : boolean ) : void => {
+    const file = this.courseFormState.thumbnailControl.value;
+
+    if( !file ){
+      this.finishSave( course , isCreating );
+      return;
     }
+
+    this.fileService.uploadFile( 'course' , course.id , file ).subscribe({
+      next  : ( uploaded ) => this.finishSave(
+        { ...course , id_file : uploaded.id , thumbnail_url : uploaded.url ?? course.thumbnail_url },
+        isCreating,
+      ),
+      error : () => {
+        this.courseFormState.setSavedCourse( course );
+        this.toastService.showWarning('El curso se guardó, pero no pudimos subir la portada.');
+      },
+    });
+  }
+
+  private finishSave = ( course : Course , isCreating : boolean ) : void => {
+    this.courseFormState.setSavedCourse( course );
+    this.courseFormState.clearThumbnailSelection();
+
+    if( isCreating ){
+      this.router.navigate( ['../content'] , { relativeTo : this.activatedRoute } );
+      return;
+    }
+    this.toastService.showSuccess('Cambios guardados.');
   }
 
   onRemoveCourse = ( course : Course ) : void  => {

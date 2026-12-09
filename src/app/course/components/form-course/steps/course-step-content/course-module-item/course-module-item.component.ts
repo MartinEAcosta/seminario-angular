@@ -63,8 +63,6 @@ export class CourseModuleItemComponent {
   onAddLesson = () => {
     this.lessonFormState.lessonForm.reset();
     this.lessonFormState.setLessonSelected(null);
-    this.lessonFormState.setTempMedia(null);
-    this.lessonFormState.setMediaFile(null);
     this.lessonFormState.lessonForm.get('id_module')?.setValue( this.module().id );
     this.editingLessonId.set(null);
     this.isAddingLesson.set(true);

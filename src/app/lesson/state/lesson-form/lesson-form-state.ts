@@ -4,9 +4,9 @@ import { LessonPopulated } from '../../models/lesson.model';
 import { FilePreviewControl } from '@file/models/file-preview-control';
 import { FormUtils } from '@utils/form-utils';
 
-// Límite de express-fileupload en el backend. Sin `abortOnLimit` allá, un
+// Por debajo del límite de express-fileupload en el backend (50 MiB). Sin `abortOnLimit` allá, un
 // archivo más grande se sube truncado sin error, así que el corte va acá.
-export const MAX_LESSON_MEDIA_BYTES = 50 * 1024 * 1024;
+export const MAX_LESSON_MEDIA_BYTES = 50_000_000;
 
 @Injectable({
   providedIn: 'root'

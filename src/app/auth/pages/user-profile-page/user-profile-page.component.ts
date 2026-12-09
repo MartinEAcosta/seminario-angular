@@ -9,8 +9,7 @@ import { ToastService } from '@shared/services/toast/toast.service';
 import { FileService } from '@file/services/file.service';
 import { UserState } from '@user/state/user-state';
 import { AuthMapper } from '@mappers/auth.mapper';
-import { clearFileControlChange, selectFileIntoControl } from '@file/utils/file-control-change';
-import { INVALID_IMAGE_TYPE_MESSAGE, isAllowedImageType } from '@file/utils/allowed-media-type';
+import { clearFileControlChange, imageFileRules, selectFileIntoControl } from '@file/utils/file-control-change';
 import { FormErrorLabelComponent } from '@shared/components/form-error-label/form-error-label.component';
 import { EmailVerificationBannerComponent } from '@auth/components/email-verification-banner/email-verification-banner.component';
 import { RoleLabelPipe } from '@auth/pipes/role-label.pipe';
@@ -70,12 +69,7 @@ export class UserProfilePageComponent implements OnDestroy {
   }
 
   onAvatarSelected( event: Event ): void {
-    const result = selectFileIntoControl( event , this.avatarValue() , this.avatarPreview , {
-      maxBytes           : MAX_AVATAR_BYTES,
-      maxSizeMessage     : 'La imagen supera los 2 MB. Elegí una más liviana.',
-      isAllowedType      : isAllowedImageType,
-      invalidTypeMessage : INVALID_IMAGE_TYPE_MESSAGE,
-    });
+    const result = selectFileIntoControl( event , this.avatarValue() , this.avatarPreview , imageFileRules( MAX_AVATAR_BYTES ) );
 
     // Advertencia y no error: el archivo que el usuario eligió no sirve, pero
     // nada falló del lado del sistema y el camino para corregirlo es obvio.

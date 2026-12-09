@@ -10,7 +10,7 @@ import { CourseService } from '@course/services/course.service';
 import { ToastService } from '@shared/services/toast/toast.service';
 import { LessonFormState, MAX_LESSON_MEDIA_BYTES } from '@lesson/state/lesson-form/lesson-form-state';
 import { FileService } from '@file/services/file.service';
-import { selectFileIntoControl } from '@file/utils/file-control-change';
+import { mediaFileRules, selectFileIntoControl } from '@file/utils/file-control-change';
 
 @Component({
   selector: 'app-form-lesson',
@@ -58,10 +58,7 @@ export class FormLessonComponent {
   }
 
   onMediaSelected( event : Event ) : void {
-    const result = selectFileIntoControl( event , this.lessonFormState.mediaControl , this.lessonFormState.mediaPreview , {
-      maxBytes       : MAX_LESSON_MEDIA_BYTES,
-      maxSizeMessage : 'El archivo supera los 50 MB. Elegí uno más liviano.',
-    });
+    const result = selectFileIntoControl( event , this.lessonFormState.mediaControl , this.lessonFormState.mediaPreview , mediaFileRules( MAX_LESSON_MEDIA_BYTES ) );
 
     if( result.status === 'rejected' ){
       this.toastService.showWarning( result.message );

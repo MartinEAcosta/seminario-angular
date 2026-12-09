@@ -1,8 +1,7 @@
 import { Component, inject } from '@angular/core';
 
 import { CourseFormState, MAX_THUMBNAIL_BYTES } from '@course/state/course-form/course-form-state';
-import { selectFileIntoControl } from '@file/utils/file-control-change';
-import { INVALID_IMAGE_TYPE_MESSAGE, isAllowedImageType } from '@file/utils/allowed-media-type';
+import { imageFileRules, selectFileIntoControl } from '@file/utils/file-control-change';
 import { ToastService } from '@shared/services/toast/toast.service';
 
 // Portada del curso: el <input type="file"> guarda el File en
@@ -19,12 +18,7 @@ export class ThumbnailSelectorComponent {
   courseFormState = inject(CourseFormState);
 
   onThumbnailSelected( event : Event ) : void {
-    const result = selectFileIntoControl( event , this.courseFormState.thumbnailControl , this.courseFormState.thumbnailPreview , {
-      maxBytes           : MAX_THUMBNAIL_BYTES,
-      maxSizeMessage     : 'La portada supera los 5 MB. Elegí una imagen más liviana.',
-      isAllowedType      : isAllowedImageType,
-      invalidTypeMessage : INVALID_IMAGE_TYPE_MESSAGE,
-    });
+    const result = selectFileIntoControl( event , this.courseFormState.thumbnailControl , this.courseFormState.thumbnailPreview , imageFileRules( MAX_THUMBNAIL_BYTES ) );
 
     if( result.status === 'rejected' ) this.toastService.showWarning( result.message );
   }

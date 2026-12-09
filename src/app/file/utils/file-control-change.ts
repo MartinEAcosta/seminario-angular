@@ -1,7 +1,7 @@
 import { FormControl } from '@angular/forms';
 import { FilePreviewControl } from '@file/models/file-preview-control';
 import { ResourceValidTypes, SelectedFile } from '@file/models/file.model';
-import { INVALID_MEDIA_TYPE_MESSAGE, isAllowedMediaType } from '@file/utils/allowed-media-type';
+import { INVALID_IMAGE_TYPE_MESSAGE, INVALID_MEDIA_TYPE_MESSAGE, isAllowedImageType, isAllowedMediaType } from '@file/utils/allowed-media-type';
 
 // Patrón único para los selectores de archivo de la app (avatar, portada del
 // curso, medio de la lección): el File vive en un FormControl del feature y el
@@ -16,6 +16,24 @@ export interface FileSelectionRules {
   isAllowedType    ?: ( file : File ) => boolean;
   invalidTypeMessage ?: string;
 }
+
+const toMegabytes = ( bytes : number ) : number => Math.round( bytes / 1_000_000 );
+
+// Reglas ya armadas para los dos casos de la app, así cada selector solo pasa
+// su límite y el copy queda en un único lugar.
+export const imageFileRules = ( maxBytes : number ) : FileSelectionRules => ({
+  maxBytes,
+  maxSizeMessage     : `La imagen supera los ${ toMegabytes( maxBytes ) } MB. Elegí una más liviana.`,
+  isAllowedType      : isAllowedImageType,
+  invalidTypeMessage : INVALID_IMAGE_TYPE_MESSAGE,
+});
+
+export const mediaFileRules = ( maxBytes : number ) : FileSelectionRules => ({
+  maxBytes,
+  maxSizeMessage     : `El archivo supera los ${ toMegabytes( maxBytes ) } MB. Elegí uno más liviano.`,
+  isAllowedType      : isAllowedMediaType,
+  invalidTypeMessage : INVALID_MEDIA_TYPE_MESSAGE,
+});
 
 export type FileSelectionResult =
   | { status : 'empty' }

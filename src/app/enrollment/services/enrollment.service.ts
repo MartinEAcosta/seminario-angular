@@ -4,8 +4,8 @@ import { catchError, map, Observable, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 import { ApiResponse } from '@shared/models/api.response';
-import { EnrollmentPopulatedResponseDto, EnrollmentResponseDto } from '@enrollment/models/enrollment.response';
-import { Enrollment, EnrollmentDetailed } from '@enrollment/models/enrollment.model';
+import { EnrollmentPopulatedResponseDto, EnrollmentResponseDto, ResumeLessonResponseDto } from '@enrollment/models/enrollment.response';
+import { Enrollment, EnrollmentDetailed, ResumeLesson } from '@enrollment/models/enrollment.model';
 import { EnrollmentMapper } from '@mappers/enrollment.mapper';
 
 @Injectable({
@@ -45,6 +45,17 @@ export class EnrollmentService {
                         return EnrollmentMapper.mapResponseToEnrollmentDetailed( enrollmentResponse.data );
                       }),
                       catchError( this.handleError('No pudimos recopilar la inscripción.') ),
+                    );
+  }
+
+  public getResumeLessonForEnrollment = ( id_enrollment : string ) : Observable<ResumeLesson> => {
+    return this.http
+                    .get<ApiResponse<ResumeLessonResponseDto>>(`${this.baseURL}/${id_enrollment}/resume`)
+                    .pipe(
+                      map( ( resumeResponse ) => {
+                        return EnrollmentMapper.mapResponseToResumeLesson( resumeResponse.data );
+                      }),
+                      catchError( this.handleError('No pudimos recuperar la lección a retomar.') ),
                     );
   }
 

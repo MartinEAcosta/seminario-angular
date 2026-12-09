@@ -27,13 +27,6 @@ export class LessonViewerPageComponent {
   id_enrollment = input<string>();
   id_lesson = input<string | undefined>();
 
-  selectedLesson = computed( () =>
-    this.id_lesson() ? this.lessonState.lessonResource.value() : this.lessonState.nextLessonResource.value()
-  );
-  isLoadingLesson = computed( () =>
-    this.id_lesson() ? this.lessonState.lessonResource.isLoading() : this.lessonState.nextLessonResource.isLoading()
-  );
-
   // Temario de la izquierda: list-of-content recibe los módulos ya cargados
   // (mismo patrón que course-page), en vez de cargarlos él mismo.
   modulesResource = rxResource({
@@ -45,11 +38,20 @@ export class LessonViewerPageComponent {
     },
   });
 
+  // Delegan en LessonState: la plantilla no necesita saber si la lección llegó
+  // por `:id_lesson` o por el endpoint `enrollments/:id/resume`.
+  selectedLesson = computed( () => this.lessonState.selectedLesson() );
+  isLoadingLesson = computed( () => this.lessonState.isLoadingLesson() );
+  lessonError = computed( () => this.lessonState.error() );
+
   constructor( ) {
-    effect( () => this.enrollmentState.loadEnrollment( this.id_enrollment()! ));
     effect( () => {
+      if( this.id_enrollment() ) this.enrollmentState.loadEnrollment( this.id_enrollment()! );
+    });
+    effect( () => {
+      // Sin `:id_lesson` en la URL el backend elige cuál retomar.
       if( this.id_lesson() ) this.lessonState.loadLesson( this.id_lesson()! );
-      else this.lessonState.loadNextLesson( this.id_enrollment()! );
+      else if( this.id_enrollment() ) this.lessonState.loadResumeLesson( this.id_enrollment()! );
     });
   }
 

@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
-import { LessonPopulated } from '../../models/lesson.model';
+import { LessonContentType, LessonPopulated } from '../../models/lesson.model';
 import { FilePreviewControl } from '@file/models/file-preview-control';
 import { FormUtils } from '@utils/form-utils';
 
@@ -32,7 +32,7 @@ export class LessonFormState {
   public tempMedia = signal<string | null>(null);
   public mediaPreview = new FilePreviewControl( );
   public mediaSrc = computed<string | null>( () => this.mediaPreview.preview() || this.tempMedia() );
-  public typeMedia = signal<'image' | 'video' | null>(null);
+  public typeMedia = signal<LessonContentType | null>(null);
   public isLessonFormVisible = signal<boolean>( false );
   public isModulePopUpVisible = signal<boolean>( false );
   public hiddenLessonIds = signal<Set<string>>(new Set());
@@ -42,6 +42,11 @@ export class LessonFormState {
     this.lessonForm.reset();
     this.clearMediaSelection();
     this.tempMedia.set(null);
+    // `typeMedia` y `lessonSelected` también se limpian: el slider llama a
+    // `reset()` en su `ngOnDestroy` y el servicio es `providedIn: 'root'`, así
+    // que al reentrar arrastraban el tipo/lección de la sesión anterior.
+    this.typeMedia.set(null);
+    this.lessonSelected.set(null);
     this.isLessonFormVisible.set(false);
   }
 
@@ -92,7 +97,14 @@ export class LessonFormState {
     this.tempMedia.set( url );
   }
 
-  public setTypeMedia( type : 'image' | 'video' | null ) : void {
+  public setMediaFile ( file : File | null ) : void {
+    this.mediaFile.set( file );
+  }
+
+  // Acepta `null`: una lección recién creada no tiene archivo todavía, y la
+  // señal ya era `LessonContentType | null`. Antes la firma era más estrecha
+  // que la señal y el único llamador lo tapaba con un `as`.
+  public setTypeMedia( type : LessonContentType | null ) : void {
     this.typeMedia.set( type );
   }
   

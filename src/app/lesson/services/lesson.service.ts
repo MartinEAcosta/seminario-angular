@@ -46,7 +46,7 @@ export class LessonService {
                     );
   }
 
-  public getLessonPopulatedById = ( id_lesson : string ) => {
+  public getLessonPopulatedById = ( id_lesson : string ) : Observable<LessonPopulated> => {
     return this.http
                     .get<ApiResponse<LessonPopulatedResponseDto>>(`${this.baseURL}/populated/${id_lesson}` )
                     .pipe(
@@ -60,24 +60,7 @@ export class LessonService {
                     );
   }
 
-  public getNextLesson = ( id_enrollment : string ) : Observable<LessonPopulated> => {
-    return this.http
-                    .get<ApiResponse<LessonPopulatedResponseDto>>(`${this.baseURL}/next/${id_enrollment}` )
-                    .pipe(
-                      map( ( lessonResponse ) => {
-                          console.log(lessonResponse)
-                          return LessonMapper.mapResponseToLessonPopulated( lessonResponse.data );
-                      }),
-                      catchError( (error) => {
-                        console.log(error);
-                        return throwError(() => new Error(`${error.errorMessage}`));
-                      }),
-                    );
-  }
-
-  // Solo guarda los datos. El medio se sube aparte, desde el componente, con
-  // el id ya conocido (mismo flujo que el avatar y la portada del curso).
-  public saveLesson = ( lessonRequest : SaveLessonDto ) : Observable<Lesson> => {
+  public saveLesson = ( lessonRequest : SaveLessonDto , file : File | null = null ) : Observable<Lesson> => {
     const { id , ...rest } = lessonRequest;
     const request$ = id
       ? this.http.put<ApiResponse<LessonResponseDto>>(`${this.baseURL}/update/${id}` , lessonRequest )

@@ -1,4 +1,5 @@
 export type AuthStatus = 'checking' | 'authenticated' | 'not-authenticated';
+export type UserRole = 'student' | 'teacher' | 'admin';
 
 export interface AuthResponse {
     ok:      boolean;
@@ -13,7 +14,7 @@ export interface User {
     last_name       : string;
     email           : string;
     isEmailVerified : boolean;
-    role            : 'student' | 'teacher' | 'admin';
+    role            : UserRole;
     avatar_url      : string;
     id_file         : string;
 }

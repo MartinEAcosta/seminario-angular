@@ -11,6 +11,7 @@
       "@enrollment/*" : ["./src/app/enrollment/*"],
       "@file/*" : ["./src/app/file/*"],
       "@lesson/*" : ["./src/app/lesson/*"],
+      "@lesson-comment/*" : ["./src/app/lesson-comment/*"],
       "@module/*" : ["./src/app/module/*"],
       "@payment/*" : ["./src/app/payment/*"],
       "@teacher-request/*" : ["./src/app/teacher-request/*"],

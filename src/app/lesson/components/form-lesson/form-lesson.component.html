@@ -43,8 +43,11 @@
                             class="figure"
                             src="{{ lessonFormState.mediaSrc() }}" alt="">
                         }
+                        @else if( this.lessonFormState.typeMedia() === 'video' ){
+                            <video class="figure" src="{{ lessonFormState.tempMedia() }}"></video>
+                        }
                         @else{
-                            <video class="figure" src="{{ lessonFormState.mediaSrc() }}"></video>
+                            <p class="text-simple">Contenido no previsualizable</p>
                         }
                         <span class="media-play-badge" aria-hidden="true">
                             <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor">

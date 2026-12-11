@@ -18,8 +18,10 @@ export class CourseMapper {
       }
     }
     
-    // `GET /courses` y `GET /courses/:id`: sin datos del profesor más allá del
-    // id. Los campos de owner quedan en null y la UI los trata como ausentes.
+    // Vista plana del curso, sin el profesor. `GET /courses` y `GET /courses/:id`
+    // sí lo devuelven (los dos pasan por `findCourseWithOwnerById` / `findAllCourses`
+    // allá), así que acá el owner no se pierde: se descarta a propósito. Para la
+    // pantalla que lo necesita está `mapResponseToCoursePopulated`.
     static mapResponseToCourse ( response : CourseResponseDto ) : Course {
         return {
             id: response.id ,
@@ -32,8 +34,10 @@ export class CourseMapper {
             id_owner: response.id_owner,
             price: response.price ?? 0, // Si no existe, se asigna 0 por defecto
             current_enrolled: response.current_enrolled,
+            // `capacity` llega con la clave ausente, nunca `null`: este `??` es lo
+            // único que traduce clave-ausente al `null` del modelo interno.
             capacity: response.capacity ?? null,
-            spots_remaining: response.spots_remaining ?? null,
+            spots_remaining: response.spots_remaining,
         };
     }
 
@@ -46,17 +50,14 @@ export class CourseMapper {
             category_name: response.category_name,
             thumbnail_url: response.thumbnail_url ?? "",
             id_file: response.id_file ?? "",
-            id_owner: response.owner.id,
-            owner: {
-                id : response.owner.id,
-                first_name : response.owner.first_name,
-                last_name  : response.owner.last_name,
-                avatar_url : response.owner.avatar_url ?? '',
-            },
+            // Del campo persistido del curso, no de `owner.id`: los dos valen lo mismo
+            // mientras el profesor exista, pero sólo este sobrevive a que lo borren.
+            id_owner: response.id_owner,
+            owner: response.owner,
             price: response.price ?? 0,
             current_enrolled: response.current_enrolled,
             capacity: response.capacity ?? null,
-            spots_remaining: response.spots_remaining ?? null,
+            spots_remaining: response.spots_remaining,
         };
     }
 

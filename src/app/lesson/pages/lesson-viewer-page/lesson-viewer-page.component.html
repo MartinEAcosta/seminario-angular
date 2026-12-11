@@ -26,7 +26,7 @@
                         autoplay: true,
                         sources: [
                             {
-                                src: selectedLesson()!.file.url ?? '',
+                                src: selectedLesson()!.file?.url ?? '',
                                 type: 'video/webm'
                             }
                         ],
@@ -35,7 +35,7 @@
                 />
             }
             @else if( selectedLesson() && selectedLesson()?.file?.resource_type === 'image' ){
-                <img class="lesson-image" [src]="selectedLesson()!.file.url" />                
+                <img class="lesson-image" [src]="selectedLesson()!.file?.url" />                
             }
         </div>
     }

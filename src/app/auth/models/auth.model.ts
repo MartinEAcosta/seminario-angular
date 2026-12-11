@@ -15,8 +15,17 @@ export interface User {
     email           : string;
     isEmailVerified : boolean;
     role            : UserRole;
-    avatar_url      : string;
-    id_file         : string;
+    // Derivado, nunca persistido: el backend lo hidrata del `File.url` poblado y
+    // lo normaliza a `null` cuando no hay (`user.entity.ts:41`). La clave viaja
+    // siempre; el valor puede ser null.
+    avatar_url      : string | null;
+    // Opcional **y** nullable, porque faltan de dos maneras distintas: una cuenta
+    // recién creada no tiene archivo —el registro no tiene paso de avatar, así que
+    // no hay nada que referenciar— y `POST /auth/register` omite la clave
+    // (`register-user.ts:47-57`); el resto de los endpoints spreadean la entidad,
+    // que lo normaliza a `null` (`user.entity.ts:38`). Recién trae un valor cuando
+    // el usuario sube una foto desde su perfil.
+    id_file        ?: string | null;
 }
 
 export interface UserDTO {

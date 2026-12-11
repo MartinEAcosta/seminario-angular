@@ -38,12 +38,17 @@ export class LessonMapper {
             id_module : response.id_module,
             title : response.title,
             description : response.description,
-            file : {
-                id_file : response.file.id ?? null,
-                url     : response.file.url ?? null,
-                resource_type : response.file.resource_type ?? 'image',
-                extension : response.file.extension ?? null,
-            },
+            // `id` y `resource_type` se copian directo: el backend garantiza la
+            // clave en los dos. `url` y `extension` conservan su `?? null`, que es
+            // lo único que traduce clave-ausente a "no hay dato".
+            file : response.file
+                ? {
+                    id_file : response.file.id,
+                    url     : response.file.url ?? null,
+                    resource_type : response.file.resource_type,
+                    extension : response.file.extension ?? null,
+                }
+                : null,
             lesson_number :  response.lesson_number,
             uploaded_at : new Date(response.uploaded_at),
         }

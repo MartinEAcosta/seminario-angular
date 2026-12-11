@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
-import { LessonContentType, LessonPopulated } from '../../models/lesson.model';
+import { LessonPopulated } from '../../models/lesson.model';
+import { ResourceValidTypes } from '@file/models/file.model';
 import { FilePreviewControl } from '@file/models/file-preview-control';
 import { FormUtils } from '@utils/form-utils';
 
@@ -32,7 +33,7 @@ export class LessonFormState {
   public tempMedia = signal<string | null>(null);
   public mediaPreview = new FilePreviewControl( );
   public mediaSrc = computed<string | null>( () => this.mediaPreview.preview() || this.tempMedia() );
-  public typeMedia = signal<LessonContentType | null>(null);
+  public typeMedia = signal<ResourceValidTypes | null>(null);
   public isLessonFormVisible = signal<boolean>( false );
   public isModulePopUpVisible = signal<boolean>( false );
   public hiddenLessonIds = signal<Set<string>>(new Set());
@@ -97,14 +98,10 @@ export class LessonFormState {
     this.tempMedia.set( url );
   }
 
-  public setMediaFile ( file : File | null ) : void {
-    this.mediaFile.set( file );
-  }
-
   // Acepta `null`: una lección recién creada no tiene archivo todavía, y la
-  // señal ya era `LessonContentType | null`. Antes la firma era más estrecha
-  // que la señal y el único llamador lo tapaba con un `as`.
-  public setTypeMedia( type : LessonContentType | null ) : void {
+  // señal ya era nullable. Antes la firma era más estrecha que la señal y el
+  // único llamador lo tapaba con un `as`.
+  public setTypeMedia( type : ResourceValidTypes | null ) : void {
     this.typeMedia.set( type );
   }
   
@@ -126,8 +123,8 @@ export class LessonFormState {
       media: null,
     });
     this.mediaPreview.reset();
-    this.setTempMedia( lesson.file.url ?? null );
-    this.setTypeMedia( lesson.file.resource_type );
+    this.setTempMedia( lesson.file?.url ?? null );
+    this.setTypeMedia( lesson.file?.resource_type ?? null );
   }
 
   public updateLesson = ( searched : LessonPopulated , value : Partial<{ title : string , description : string }> ) => {
@@ -141,12 +138,8 @@ export class LessonFormState {
       id_module: '',
       title: '',
       description: '',
-      file: {
-        id_file : null,
-        url : null,
-        resource_type : null,
-        extension : null,
-      },
+      // Una lección recién creada todavía no tiene archivo.
+      file: null,
       lesson_number: this.lessons().at(-1) ? +this.lessons().at(-1)!.lesson_number!+1 : 0,
       uploaded_at: new Date(),
     };

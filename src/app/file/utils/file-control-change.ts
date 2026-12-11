@@ -1,7 +1,7 @@
 import { FormControl } from '@angular/forms';
 import { FilePreviewControl } from '@file/models/file-preview-control';
-import { ResourceValidTypes, SelectedFile } from '@file/models/file.model';
-import { INVALID_IMAGE_TYPE_MESSAGE, INVALID_MEDIA_TYPE_MESSAGE, isAllowedImageType, isAllowedMediaType } from '@file/utils/allowed-media-type';
+import { SelectedFile } from '@file/models/file.model';
+import { INVALID_IMAGE_TYPE_MESSAGE, INVALID_MEDIA_TYPE_MESSAGE, isAllowedImageType, isAllowedMediaType, resourceTypeOf } from '@file/utils/allowed-media-type';
 
 // Patrón único para los selectores de archivo de la app (avatar, portada del
 // curso, medio de la lección): el File vive en un FormControl del feature y el
@@ -42,7 +42,7 @@ export type FileSelectionResult =
 
 // Lee el archivo del (change) de un <input type="file">, lo valida y, si pasa,
 // lo guarda en el control y arma el preview. No muestra nada: el componente
-// decide si el rechazo va por toast y con qué severidad (ver SPEC 16).
+// decide si el rechazo va por toast y con qué severidad
 export function selectFileIntoControl(
   event   : Event,
   control : FormControl<File | null>,
@@ -70,10 +70,20 @@ export function selectFileIntoControl(
     return { status : 'rejected' , message : rules.maxSizeMessage };
   }
 
+  // `resourceTypeOf` en vez de un `as`: acá ya pasó la guarda de tipo, así que un
+  // `null` sólo puede venir de una regla `isAllowedType` más permisiva que la
+  // unión. Se rechaza en vez de inventar un `resource_type`, que es lo que hacía
+  // el cast —y que el compilador no señalaba—.
+  const mediaType = resourceTypeOf( file );
+  if( mediaType === null ){
+    input.value = '';
+    return { status : 'rejected' , message : rules.invalidTypeMessage ?? INVALID_MEDIA_TYPE_MESSAGE };
+  }
+
   const selected : SelectedFile = {
     file,
     previewURL : URL.createObjectURL( file ),
-    mediaType  : file.type.split('/')[0] as ResourceValidTypes,
+    mediaType,
   };
   applyFileControlChange( control , preview , selected );
   return { status : 'accepted' , selected };

@@ -1,10 +1,11 @@
-export type LessonContentType = 'video' | 'document' | 'image';
+import type { ResourceValidTypes } from '@file/models/file.model';
 
 export interface Lesson {
     id           ?: string;
     id_course     : string;
     id_module     : string;
-    id_file       : string;
+    // Opcional porque el backend omite la clave si la lección no tiene archivo.
+    id_file      ?: string;
     title         : string;
     description   : string;
     lesson_number : number;
@@ -17,12 +18,14 @@ export interface LessonPopulated {
     id_module     : string;
     title         : string;
     description   : string;
+    // `null` cuando la lección no tiene archivo. Un solo estado, en vez de los
+    // cuatro campos en null que ese caso tendría si el objeto siempre estuviera.
     file          : {
         id_file : string | null;
         url     : string | null;
-        resource_type : LessonContentType | null;
+        resource_type : ResourceValidTypes | null;
         extension : string | null;
-    };
+    } | null;
     lesson_number : number;
     uploaded_at   : Date;
 }

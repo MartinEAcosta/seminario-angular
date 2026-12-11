@@ -25,11 +25,13 @@
                         <p class="about-text">{{ courseResource.value().description }}</p>
                     </section>
 
+                    <!-- Se oculta sin profesor: acá el bloque es una sección propia
+                         ("Tu profesor") que sin dato no tiene nada que decir, al
+                         revés del hero, donde la línea es parte de la portada. -->
                     @if( courseResource.value().owner ) {
                         <app-course-instructor
                             variant="card"
-                            [name]="courseResource.value().owner.first_name + ' ' +courseResource.value().owner.last_name"
-                            [avatarUrl]="courseResource.value().owner.avatar_url"
+                            [owner]="courseResource.value().owner"
                         />
                     }
                 </div>

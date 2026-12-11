@@ -23,7 +23,11 @@ import { getAuthErrorMessage, isServerError } from '@auth/utils/auth-error-messa
   selector: 'app-user-profile-page',
   imports: [ ReactiveFormsModule, FormErrorLabelComponent, NgClass, EmailVerificationBannerComponent, RoleLabelPipe ],
   templateUrl: './user-profile-page.component.html',
-  styleUrls: ['../../form-global.scss', './user-profile-page.component.scss'],
+  styleUrls: [
+    '../../form-global.scss',
+    './user-profile-page.component.scss',
+    './user-profile-password.component.scss',
+  ],
 })
 export class UserProfilePageComponent implements OnDestroy {
 
@@ -119,11 +123,11 @@ export class UserProfilePageComponent implements OnDestroy {
     this.authService.updateUser( userDto ).subscribe({
       next : ( user ) => {
         // `UserDTO` no tiene campos de avatar, así que el PUT devuelve el avatar
-        // viejo. El borrado se refleja acá, no se toma de la respuesta. Cadena
-        // vacía y no null porque `User` los tipa `string`, y `UserState.avatarUrl`
-        // ya hace `|| defaultAvatarUrl`.
+        // viejo. El borrado se refleja acá, no se toma de la respuesta. `null` y no
+        // cadena vacía: es la forma en que el backend representa "sin avatar"
+        //  y `UserState.avatarUrl` ya cae a `defaultAvatarUrl` con cualquiera de las dos.
         const saved : User = avatarRemoved
-          ? { ...user , avatar_url : '' , id_file : '' }
+          ? { ...user , avatar_url : null , id_file : null }
           : user;
 
         if( !file ){

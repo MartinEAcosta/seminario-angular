@@ -93,10 +93,12 @@ export class AuthService {
     return this.http.put<AuthResponse>(`${this.baseURL}/password/` , { ...passwordDto } )
                       .pipe(
                         map( ( authResponse ) => {
-                          // Solo refresca la sesión si la respuesta realmente trae una.
-                          // `AuthResponse` tipa `user` y `token` como requeridos, pero este
-                          // endpoint puede contestar sin ellos; sin la guarda, un cambio de
-                          // contraseña exitoso borraría 'x-token' y desloguearía al usuario.
+                          // En éxito el endpoint manda siempre `user` y `token`, y además
+                          // **rota** el token (`update-password.ts:30-45`), así que refrescar
+                          // la sesión no es opcional: sin esto quedaría guardado el token viejo.
+                          // La guarda no cubre un éxito incompleto —no existe—: protege de una
+                          // respuesta malformada, porque todo fallo real lanza `CustomError` y
+                          // sale por `catchError` con 4xx/5xx, no por acá.
                           if( authResponse.user && authResponse.token ){
                             this.handleAuthSuccess( authResponse );
                           }

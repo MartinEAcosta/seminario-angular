@@ -34,19 +34,26 @@
     margin: 0 auto;
 }
 
-.settings-card{
+/* Las dos superficies de la página comparten papel: fondo blanco, mismo radio y
+   la misma elevación. Se declara una vez; cada una agrega lo suyo abajo. */
+.settings-card,
+.profile-hero{
     box-sizing: border-box;
     width: 100%;
-    padding: 2rem 2.25rem 2.25rem;
     border-radius: 20px;
     background-color: #fff;
     box-shadow: v.$shadow-surface-rest;
 }
 
+.settings-card{
+    padding: 2rem 2.25rem 2.25rem;
+}
+
+/* Sin font-family: la hereda de .settings-page. Sólo los controles de formulario
+   (input/button) necesitan declararla, porque no heredan la del documento. */
 .settings-card-title{
     display: flex;
     margin: 0 0 0.35rem;
-    font-family: v.$font-primary;
     font-size: 1.25rem;
     font-weight: 700;
     color: v.$black-custom;
@@ -87,12 +94,7 @@
    de esta card. */
 .profile-hero{
     display: flex;
-    box-sizing: border-box;
-    width: 100%;
     flex-direction: column;
-    border-radius: 20px;
-    background-color: #fff;
-    box-shadow: v.$shadow-surface-rest;
     overflow: hidden;
 }
 
@@ -132,7 +134,6 @@
 .profile-username{
     margin: 0;
     overflow-wrap: anywhere;
-    font-family: v.$font-primary;
     font-size: 1.15rem;
     font-weight: 700;
     color: v.$black-custom;
@@ -152,14 +153,20 @@
     margin-top: 0.4rem;
 }
 
-.role-badge{
+/* Mismo chip: el rol y el estado de verificación son la misma pieza con dos
+   contenidos. Lo compartido se declara una vez (ver .status-badge más abajo). */
+.role-badge,
+.status-badge{
     display: inline-flex;
     align-items: center;
     padding: 0.4rem 0.9rem;
     border-radius: 999px;
-    background-color: rgba(0, 120, 140, 0.1);
     font-size: 0.78rem;
     font-weight: 600;
+}
+
+.role-badge{
+    background-color: rgba(0, 120, 140, 0.1);
     letter-spacing: 0.04em;
     color: v.$brand-color-deep;
 }
@@ -284,9 +291,13 @@
     margin-top: 1.75rem;
 }
 
-.settings-panel .input-username,
-.settings-panel .input-email,
-.settings-panel .input-password{
+/* `.settings-input` es la clase compartida de los tres campos de esta página.
+   Antes cada regla listaba `.input-username`, `.input-email` e `.input-password`:
+   la tercera no existe en este template (la card de contraseña usa
+   `.password-field-input`), así que eran selectores que no podían matchear nada.
+   Un nombre en vez de tres también mantiene la misma especificidad —una clase
+   bajo `.settings-panel`— que es lo que hace falta para ganarle a form-global. */
+.settings-panel .settings-input{
     width: 100%;
     height: 3rem;
     padding: 0;
@@ -302,9 +313,7 @@
     transition: box-shadow 0.25s ease-in-out;
 }
 
-.settings-panel .input-username:focus,
-.settings-panel .input-email:focus,
-.settings-panel .input-password:focus{
+.settings-panel .settings-input:focus{
     outline: none;
     transform: none;
     background-color: transparent;
@@ -312,9 +321,7 @@
     box-shadow: inset 0 -2px 0 v.$brand-color;
 }
 
-.settings-panel .input-username:not(:placeholder-shown),
-.settings-panel .input-email:not(:placeholder-shown),
-.settings-panel .input-password:not(:placeholder-shown){
+.settings-panel .settings-input:not(:placeholder-shown){
     transform: none;
     background-color: transparent;
 }
@@ -359,16 +366,14 @@
     margin-top: 0;
 }
 
-.settings-panel .container-me .input-username{
+/* Sin width:100%: ya lo pone la regla base de .settings-input. */
+.settings-panel .container-me .settings-input{
     display: flex;
-    width: 100%;
 }
 
 /* Floated label: shrinks into the same eyebrow voice used across the page. */
 .settings-panel input:not(:placeholder-shown) + label,
-.settings-panel .input-username:focus + .label-text,
-.settings-panel .input-email:focus + .label-text,
-.settings-panel .input-password:focus + .label-text{
+.settings-panel .settings-input:focus + .label-text{
     transform: translateY(-1.55rem);
     background-color: transparent;
     border-radius: 0;
@@ -380,9 +385,7 @@
     opacity: 1;
 }
 
-.settings-panel .input-username:focus + .label-text,
-.settings-panel .input-email:focus + .label-text,
-.settings-panel .input-password:focus + .label-text{
+.settings-panel .settings-input:focus + .label-text{
     color: v.$brand-color;
 }
 
@@ -433,9 +436,7 @@
 }
 
 @media (prefers-reduced-motion: reduce){
-    .settings-panel .input-username,
-    .settings-panel .input-email,
-    .settings-panel .input-password,
+    .settings-panel .settings-input,
     .settings-panel .label-text{
         transition: none;
     }
@@ -453,13 +454,7 @@
 }
 
 .status-badge{
-    display: inline-flex;
-    align-items: center;
     gap: 0.5rem;
-    padding: 0.4rem 0.9rem;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
 }
@@ -489,227 +484,4 @@
 
 .status-badge.unverified::before{
     background-color: v.$yellow-caution;
-}
-
-/* ---------- Security: collapsible password card ----------
-   Deliberately boxed inputs (border + radius), not the hairline floating-label
-   style above: this card toggles open/closed instead of always sitting in flow,
-   so there's no adjacent element for a floated label to collide with, and the
-   boxed look reads as a distinct, self-contained action instead of a form field
-   you fill in passively. Classes are prefixed password- to avoid colliding with
-   form-global.scss's .field/.input-password (pill/hairline inputs, loaded by
-   .settings-panel .input-username/.input-email/.input-password above) and with
-   the floating-label .field used in "Datos de la cuenta". */
-
-.password-card-header{
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 1rem;
-    padding: 0;
-    border: none;
-    background: none;
-    cursor: pointer;
-    text-align: left;
-    font-family: v.$font-primary;
-
-    @include v.focus-ring(v.$brand-color);
-}
-
-.password-icon{
-    display: flex;
-    width: 2.75rem;
-    height: 2.75rem;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    background-color: rgba(0, 120, 140, 0.1);
-    color: v.$brand-color-deep;
-}
-
-.password-header-text{
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    min-width: 0;
-}
-
-.password-card-title{
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: v.$black-custom;
-}
-
-.password-card-subtitle{
-    font-size: 0.88rem;
-    color: rgba(40, 40, 40, 0.6);
-}
-
-.password-chevron{
-    display: flex;
-    width: 2.5rem;
-    height: 2.5rem;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    margin-left: auto;
-    border: 1px solid rgba(40, 40, 40, 0.15);
-    border-radius: 50%;
-    color: v.$black-custom;
-    transition: transform 0.25s ease-in-out;
-
-    svg{
-        transform: translateY(1px);
-    }
-}
-
-.password-chevron.is-open{
-    transform: rotate(180deg);
-}
-
-@media (prefers-reduced-motion: reduce){
-    .password-chevron{
-        transition: none;
-    }
-}
-
-.password-form-boxed{
-    margin-top: 1.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid rgba(40, 40, 40, 0.15);
-}
-
-.password-grid{
-    display: grid;
-    margin-top: 1.25rem;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem 1.5rem;
-}
-
-.password-field{
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-/* Only the lone field above the grid ("Contraseña actual") needs zeroing —
-   a plain :first-child would also hit the grid's first cell and misalign it
-   against its row partner. */
-.password-form-boxed > .password-field{
-    margin-top: 0;
-}
-
-.password-field-label{
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: v.$black-custom;
-}
-
-.password-field-input{
-    box-sizing: border-box;
-    width: 100%;
-    height: 3.25rem;
-    padding: 0 1rem;
-    border: 1px solid rgba(40, 40, 40, 0.18);
-    border-radius: 12px;
-    background-color: #fff;
-    font-family: v.$font-primary;
-    font-size: 1rem;
-    color: v.$black-custom;
-    transition: border-color 0.25s ease-in-out;
-
-    @include v.focus-ring(v.$brand-color);
-}
-
-/* No border-color tint on :focus: the focus-ring mixin already draws the
-   system's one focus indicator (outline, offset 2px). Adding a border tint
-   on top of it doubled up into two concentric rings. */
-
-/* `.hasError` alone is also defined generically above, scoped to
-   .settings-panel, for the hairline fields (transparent border + red
-   underline box-shadow) — same specificity as a bare `.password-field-input.hasError`,
-   so source order would decide and is fragile. Scope through the form
-   wrapper so this unambiguously wins and explicitly clear that box-shadow. */
-.password-form-boxed .password-field-input.hasError{
-    border-color: v.$red-warning;
-    box-shadow: none;
-}
-
-/* Focused + errored: the system's teal focus-ring would otherwise outrank the
-   red border and read as "fine, just focused". Swap the ring to red so the
-   error stays the dominant signal while the field is active. */
-.password-form-boxed .password-field-input.hasError:focus-visible{
-    outline-color: v.$red-warning;
-}
-
-@media (max-width: 37.5rem){
-    .password-grid{
-        grid-template-columns: 1fr;
-    }
-}
-
-.password-actions{
-    display: flex;
-    margin-top: 1.75rem;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 1.5rem;
-}
-
-.btn-cancel-password{
-    padding: 0;
-    border: none;
-    background: none;
-    cursor: pointer;
-    font-family: v.$font-primary;
-    font-weight: 700;
-    font-size: 0.95rem;
-    color: v.$black-custom;
-
-    @include v.focus-ring(v.$brand-color);
-}
-
-.btn-cancel-password:hover{
-    color: rgba(40, 40, 40, 0.7);
-}
-
-.btn-update-password{
-    padding: 0.85rem 2rem;
-    border: none;
-    border-radius: 999px;
-    background-color: v.$brand-color;
-    color: #fff;
-    cursor: pointer;
-    font-family: v.$font-primary;
-    font-weight: bold;
-    font-size: 0.95rem;
-    transition: all 0.25s ease-in-out;
-
-    @include v.focus-ring(v.$white-custom);
-}
-
-.btn-update-password:hover:not(.btn-disabled){
-    background-color: rgba(0, 120, 140, 0.8);
-    transform: translateY(v.$lift-control);
-}
-
-.btn-update-password.btn-disabled{
-    background-color: rgba(0, 120, 140, 0.3);
-    cursor: not-allowed;
-}
-
-@media (prefers-reduced-motion: reduce){
-    .btn-update-password:hover:not(.btn-disabled){
-        transform: none;
-    }
-}
-
-/* Group-level error. form-error-label only reads a single control's errors, so the
-   passwordsMismatch message is rendered directly and matched to its typography. */
-.settings-panel .field-error{
-    margin-top: 0.5rem;
-    font-family: v.$font-primary;
-    font-size: 80%;
-    color: v.$red-warning;
 }

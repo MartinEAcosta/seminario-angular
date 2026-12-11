@@ -17,7 +17,7 @@ export class PaginationMapper {
             total        : response.data.total,
             next         : response.data.next,
             prev         : response.data.prev,
-            items        : ( response.data.items ?? [] ).map( item => mapItem( item ) ),
+            items        : response.data.items.map( item => mapItem( item ) ),
         };
     }
 

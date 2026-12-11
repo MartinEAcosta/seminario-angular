@@ -20,8 +20,7 @@
 
     <app-course-instructor
         variant="inline"
-        [name]="course().owner.first_name + ' ' + course().owner.last_name"
-        [avatarUrl]="course().owner.avatar_url" />
+        [owner]="course().owner" />
 
     <!-- Mismo dato en dos formas: píldoras en desktop, franja de tres columnas
          pegada al borde de la banda oscura en mobile. Una sola de las dos se

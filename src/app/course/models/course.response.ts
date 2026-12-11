@@ -2,6 +2,8 @@
 // en un componente: todo pasa antes por `CourseMapper`.
 // Las fechas se tipan `string`: `JSON.parse` no construye `Date`.
 
+import type { CourseOwner } from '@course/models/course.model';
+
 export interface CourseResponseDto {
   id             : string;
   title          : string;
@@ -14,12 +16,12 @@ export interface CourseResponseDto {
   price          : number;
   current_enrolled: number;
   capacity      ?: number;
-  spots_remaining: number;
+  spots_remaining: number | null;
 }
 
-// `GET /courses/detailed/:id` — mismo curso con el profesor resuelto por el
-// backend. El owner viaja anidado (no desnormalizado campo por campo) para que
-// agregar un dato del profesor no sume otra columna plana acá.
+// Lo que devuelven `GET /courses` y `GET /courses/:id`: el curso con el profesor
+// resuelto por el backend. El owner viaja anidado (no desnormalizado campo por
+// campo) para que agregar un dato del profesor no sume otra columna plana acá.
 export interface CoursePopulatedResponseDto {
   id             : string;
   title          : string;
@@ -28,14 +30,10 @@ export interface CoursePopulatedResponseDto {
   category_name  : string;
   thumbnail_url ?: string | null;
   id_file       ?: string | null;
-  owner          : {
-    id          : string;
-    first_name  : string;
-    last_name   : string;
-    avatar_url ?: string | null;
-  };
+  id_owner       : string;
+  owner          : CourseOwner | null;
   price            : number;
   current_enrolled : number;
   capacity        ?: number;
-  spots_remaining ?: number | null;
+  spots_remaining  : number | null;
 }

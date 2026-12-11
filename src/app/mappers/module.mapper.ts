@@ -9,7 +9,7 @@ export class ModuleMapper {
             id        : response.id,
             id_course : response.id_course,
             title : response.title,
-            lessons : response.lessons ?? [],
+            lessons : response.lessons,
             unit : response.unit,
         };
     }
@@ -33,7 +33,11 @@ export class ModuleMapper {
             id        : response.id,
             id_course : response.id_course,
             title : response.title,
-            lessons : ( response.lessons ?? [] ).map( lesson => {
+            // `content_type` y `duration_minutes` sí conservan su `?? null`: el
+            // backend no los manda en ninguna capa, así que la clave llega
+            // ausente y esto es lo que la traduce a "no hay dato".
+            // TODO: LUEGO SE VAN AÑADIR EN LA PROXIMA VERSION DEL BACKEND, ASI QUE SE PODRÍA QUITAR EL `?? null` Y DEJARLO COMO OPCIONAL.
+            lessons : response.lessons.map( lesson => {
                 return {
                     id: lesson.id,
                     title: lesson.title,

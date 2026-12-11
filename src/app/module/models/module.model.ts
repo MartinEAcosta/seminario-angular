@@ -1,4 +1,4 @@
-import { LessonContentType } from '@lesson/models/lesson.model';
+import { ResourceValidTypes } from '@file/models/file.model';
 
 export interface Module {
   id : string;
@@ -23,7 +23,7 @@ export interface ModulePopulated {
   lessons : {
     id               : string;
     title            : string;
-    content_type     : LessonContentType | null;
+    content_type     : ResourceValidTypes | null;
     duration_minutes : number | null;
   }[];
 }

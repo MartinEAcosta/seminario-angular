@@ -3,14 +3,13 @@
 //
 // Las fechas se tipan `string`: `JSON.parse` no construye `Date`.
 
+import type { ResourceValidTypes } from '@file/models/file.model';
+
 export interface LessonResponseDto {
-  // TODO: un `id` opcional en una respuesta es señal de que este tipo se usa
-  // también como body de creación. Partirlo en respuesta + request obliga a
-  // tocar `Lesson`/`LessonPopulated`, que también declaran `id` opcional.
-  id           ?: string;
+  id            : string;
   id_course     : string;
   id_module     : string;
-  id_file       : string;
+  id_file      ?: string;
   title         : string;
   description   : string;
   lesson_number : number;
@@ -24,11 +23,17 @@ export interface LessonPopulatedResponseDto {
   title       : string;
   description : string;
   file        : {
-    id            : string;
-    url           : string;
-    resource_type : 'image' | 'video';
-    extension     : string;
-  };
+    id             : string | null;
+    // `url` y `extension` pueden llegar con la clave ausente: ninguno es
+    // `required` en el schema (`file.model.ts:25-27,40-42`) y el mapper los
+    // copia sin `?? null`, así que un documento sin ellos pierde la clave.
+    url           ?: string | null;
+    // Siempre presente: el backend ya normaliza a `null` con su propio `??`
+    // (`lesson.mapper.ts:27`). El tipo es más ancho que el contrato —el backend
+    // sólo manda `'image'` o `'video'`— a cambio de tener una sola unión.
+    resource_type  : ResourceValidTypes | null;
+    extension     ?: string | null;
+  } | null;
   lesson_number : number;
   uploaded_at   : string;
 }

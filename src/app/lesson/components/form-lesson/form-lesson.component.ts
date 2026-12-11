@@ -48,7 +48,7 @@ export class FormLessonComponent {
       ...dto,
       id : this.lessonFormState.lessonSelected()?.id,
       id_course : this.idCourse(),
-      id_file : this.lessonFormState.lessonSelected()?.file.id_file ?? undefined,
+      id_file : this.lessonFormState.lessonSelected()?.file?.id_file ?? undefined,
     };
 
     this.lessonService.saveLesson( lessonDto ).subscribe({
@@ -66,8 +66,7 @@ export class FormLessonComponent {
     }
 
     if( result.status === 'accepted' ){
-      const type = result.selected.mediaType;
-      this.lessonFormState.setTypeMedia( type === 'image' || type === 'video' ? type : null );
+      this.lessonFormState.setTypeMedia( result.selected.mediaType );
     }
   }
 

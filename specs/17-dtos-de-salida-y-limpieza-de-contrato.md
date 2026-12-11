@@ -1,9 +1,16 @@
 # SPEC 17 — Los DTOs de salida y la limpieza del contrato que la SPEC 15 dejó a la vista
 
 > **Status:** Borrador
-> **Depends on:** SPEC 15 (separar los DTOs por feature), SPEC 16 (toast decidido por el componente — toca `auth`, `file` y `teacher-request` service, que esta spec también abre), SPEC 19 (estandarizar el sufijo `*.model.ts` — renombró los catorce archivos que esta spec cita y ya borró el alias `@interfaces/*` del Scope G.5 / paso 8)
-> **Date:** 2026-11-18
-> **Objective:** Terminar el corte entre modelo interno y contrato del backend que la SPEC 15 hizo sólo del lado entrante, separando los DTOs de salida en un `*.request.ts` por feature, devolviéndole al mapper la construcción del body, y resolviendo el código muerto y las incoherencias de tipo que el movimiento dejó a la vista.
+> **Depends on:** SPEC 15 (separar los DTOs por feature), SPEC 16 (toast decidido por el componente — toca `auth`, `file` y `teacher-request` service, que esta spec también abre), SPEC 19 (estandarizar el sufijo `*.model.ts` — renombró los catorce archivos que esta spec cita y ya borró el alias `@interfaces/*` del Scope G.5 / paso 7)
+> **Followed by:** SPEC 21 (alinear el contrato contra el fuente del backend — se llevó el punto D y el paso 6 de esta spec)
+> **Date:** 2026-11-18 (referencias de línea reverificadas contra `main` `b5094eb`, 2026-12-09)
+> **Objective:** Terminar el corte entre modelo interno y contrato del backend que la SPEC 15 hizo sólo del lado entrante, separando los DTOs de salida en un `*.request.ts` por feature, devolviéndole al mapper la construcción del body, y borrando el código muerto que el movimiento dejó a la vista.
+
+> **Esta spec es sólo el movimiento mecánico.** La alineación de opcionalidad y nullability de los DTO contra
+> lo que el backend realmente manda —lo que era el punto D y el paso 6— vive ahora en la
+> **SPEC 21** (`21-alinear-contrato-contra-el-backend.md`), que la resuelve leyendo el fuente del backend con
+> cita `archivo:línea` en vez de levantarlo y loguear respuestas. Las dos se pueden implementar por separado;
+> el orden es 17 → 21.
 
 ## Por qué existe esta spec
 
@@ -14,21 +21,19 @@ que declara dos cosas de naturaleza distinta — lo que la app usa internamente 
 y un `*.response.ts` al lado que declara la tercera. El triángulo que la SPEC 15 describió (modelo ≠ DTO ≠
 mapper) está dibujado a medias.
 
-Hay además dos cosas que esa spec no pudo arreglar porque era de movimiento, y que ahora están a la vista
-en vez de a cien líneas de distancia:
+Hay además algo que esa spec no pudo arreglar porque era de movimiento, y que ahora está a la vista en vez
+de a cien líneas de distancia:
 
-- **Defensas que contradicen al tipo.** `course.mapper.ts:36` hace `response.spots_remaining ?? null` sobre
-  un campo que `CourseResponseDto` declara `number` requerido. `module.mapper.ts:12` hace `?? []` sobre
-  `lessons: string[]`. `lesson.mapper.ts:44-47` hace `?? null` cuatro veces y un `?? 'image'` sobre campos
-  que `LessonPopulatedResponseDto.file` declara requeridos y no-null. En cada caso **o el tipo miente o la
-  defensa sobra**, y nada en el repo decide cuál. El `?? 'image'` es el peor: inventa un `resource_type` que
-  el backend nunca mandó.
 - **Contratos sin consumidor.** La SPEC 15 creó archivos "la feature es dueña del contrato que consume" para
-  contratos que nadie consume. La cadena completa de issuers (`IssuerResponseDto`, la entidad `Issuer`, dos
-  métodos de `PaymentMapper` y dos imports muertos en `payment.service.ts`) no tiene un solo llamador: los
-  medios de pago se resuelven client-side desde el BIN. Dentro de esa cadena muerta vive el único bug real
-  de los mappers (`payment.mapper.ts:16` copia `thumbnail` en `secure_thumbnail`), así que el borrado lo
-  resuelve sin que haya nada que arreglar.
+  contratos que nadie consume. La cadena completa de issuers (`IssuerResponseDto`, la entidad `Issuer` y dos
+  métodos de `PaymentMapper`) no tiene un solo llamador: los medios de pago se resuelven client-side desde el
+  BIN. Dentro de esa cadena muerta vive el único bug real de los mappers (`payment.mapper.ts:17` copia
+  `thumbnail` en `secure_thumbnail`), así que el borrado lo resuelve sin que haya nada que arreglar.
+
+La otra cosa que quedó a la vista —los mappers que aplican `??` sobre campos que su propio DTO declara
+requeridos y no-null— era el punto D de esta spec y **se fue a la SPEC 21**. No es un movimiento de
+archivos: cada campo necesita una respuesta sobre qué manda el backend, y mezclar eso con el diff mecánico
+obligaba a leer las dos mitades juntas.
 
 Y la SPEC 15 dejó explícitamente sin escribir las reglas que su propio diff tuvo que improvisar: cuándo una
 feature necesita más de un archivo de contrato, qué orden llevan los imports, `import type` o `import`,
@@ -50,11 +55,17 @@ comillas. Esta spec las fija — sólo para los archivos que abre, no con una pa
 | `src/app/payment/models/payment.request.ts` | `CreateOrderRequestDTO`, `OrderPayerDTO`, `ItemQuantity` | `payment.model.ts`, `cart/models/cart-item.model.ts` |
 | `src/app/auth/models/auth.request.ts` | `UserDTO`, `PasswordDTO` | `auth.model.ts` |
 
-`category`, `enrollment` y `file` no reciben archivo: `Category`, `Enrollment` y `EnrollmentDetailed` no
-tienen DTO de salida, y `FileService` manda `FormData`, no un tipo. `ItemQuantity` se va de `cart` a
-`payment` porque es parte del body de `POST /orders/` — la feature dueña del endpoint es dueña del contrato,
-que es la regla que fijó la SPEC 15. Eso invierte el import que hoy existe (`payment.model.ts` importa
-de `@cart/*`): a partir de acá `cart/state/cart-state.ts` importa de `@payment/models/payment.request`.
+`category`, `enrollment` y `file` no reciben archivo: `Category`, `Enrollment`, `EnrollmentDetailed` y
+`EnrollmentStatus` no son DTOs de salida, y `FileService` manda `FormData`, no un tipo. `ItemQuantity` se va
+de `cart` a `payment` porque es parte del body de `POST /orders/` — la feature dueña del endpoint es dueña
+del contrato, que es la regla que fijó la SPEC 15. Eso invierte el import que hoy existe (`payment.model.ts:1`
+importa de `@cart/*`): a partir de acá `cart/state/cart-state.ts:5` importa de `@payment/models/payment.request`.
+Hay **tres** importadores de `ItemQuantity`, no uno: `cart-state.ts:5` (hoy relativo, `'../models/cart-item.model'`),
+`payment.model.ts:1` y `payment.service.ts:13` — los dos últimos pasan a ser imports intra-feature.
+
+`shared/search/models/` (`course-search.model.ts`, `filter.model.ts`, agregados en `5b735d0`) queda afuera:
+tipa el estado de búsqueda del cliente, no un contrato HTTP. `CourseQueryMapper.toRequestParams` ya traduce
+esa query al vocabulario del backend sin pasar por un DTO, y eso se deja como está.
 
 **B. `AuthResponse` se convierte en un DTO de verdad.** Nace `src/app/auth/models/auth.response.ts` con:
 
@@ -70,49 +81,77 @@ backend se pueda absorber en el mapper sin tocar `User`. `auth/models/auth.model
 dos símbolos: `AuthStatus` y `User` (`UserDTO` y `PasswordDTO` se van a `auth.request.ts`, `AuthResponse` a
 `auth.response.ts`).
 
-**C. Las uniones inline duplicadas se nombran, reusando el tipo de `file`.**
+`AuthResponse` tiene **once** referencias en dos archivos (`auth.service.ts:9,45,47,62,70,78,93,121,183,204`
+y `auth.mapper.ts:2,6`), no dos: cada `http.post<AuthResponse>` del servicio hay que reapuntar a
+`AuthResponseDto`.
 
-- `ResourceValidTypes` (ya en `file/models/file.model.ts`) pasa a tipar también
-  `LessonPopulatedResponseDto.file.resource_type` y `LessonPopulated.file.resource_type` (ésta con `| null`,
-  según cómo cierre el punto D). Mueren la tercera y cuarta copia anónima del concepto.
-- Nace `LessonContentType = 'video' | 'document'` en `lesson/models/lesson.model.ts`, importada por
-  `module/models/module.model.ts` y `module/models/module.response.ts`. Vive en `lesson` aunque hoy el
-  campo sólo aparezca anidado en los dos tipos de `module`: tipa una propiedad de una lección, y `module`
-  ya depende de `lesson` de hecho al embutir su forma.
+`user` y `token` se declaran **requeridos**, que es lo que el backend manda en el camino felíz de todos los
+endpoints que usan este sobre. La guarda de `auth.service.ts:100` y su comentario los revisa la SPEC 21.
 
-**D. Cada defensa `??` termina resuelta: o el DTO es opcional, o la defensa no existe.** Ningún campo queda
-con las dos cosas. La resolución **se verifica contra el backend corriendo**, campo por campo, antes de
-tocar el tipo:
+**C. Las uniones inline duplicadas se reemplazan por una sola, la de `file`.**
 
-| Campo | Hoy | Dónde |
-| --- | --- | --- |
-| `spots_remaining` | `number` requerido en `CourseResponseDto`, `?: number \| null` en `CoursePopulatedResponseDto`, `?? null` en el mapper | `course.response.ts:17,41`, `course.mapper.ts:36,62` |
-| `lessons` | `string[]` / array requerido en los dos DTO, `?? []` en el mapper | `module.response.ts`, `module.mapper.ts:12,36` |
-| `file.id`, `file.url`, `file.extension` | requeridos y no-null, `?? null` en el mapper | `lesson.response.ts`, `lesson.mapper.ts:44-47` |
-| `file.resource_type` | requerido, `?? 'image'` en el mapper | `lesson.response.ts`, `lesson.mapper.ts:46` |
-| `resource_type` de `FileResponseDto` | `ResourceValidTypes` (`'image' \| 'video' \| 'raw' \| 'auto'`), más ancho que lo único que `FileService` produce | `file.response.ts`, `file.model.ts:1` |
+Había **cuatro** copias anónimas del concepto, más dos en los `*.response.ts`. Todas pasan a
+`ResourceValidTypes`, importada de `@file/models/file.model`:
 
-Las dos variantes de `spots_remaining` quedan iguales entre sí, sea cual sea el resultado: hoy el mismo
-campo del mismo recurso se declara distinto según el endpoint, y eso no se sostiene. Si la verificación
-confirma que el backend sólo manda `image` y `video`, `ResourceValidTypes` se angosta a esos dos.
+| Dónde | Qué era |
+| --- | --- |
+| `lesson.model.ts:22` | `'image' \| 'video' \| null` |
+| `lesson.response.ts:29` | `'image' \| 'video'` |
+| `module.model.ts:25` | `'video' \| 'document' \| null` |
+| `module.response.ts:22` | `'video' \| 'document' \| null` |
+| `lesson-form-state.ts:35` | `signal<'image' \| 'video' \| null>` |
+| `lesson-form-state.ts:95` | param de `setTypeMedia` |
+
+**Una sola unión, y vive en `file`.** `resource_type` es un campo **del archivo**, no de la lección — de ahí
+el nombre `ResourceValidTypes`. Así que la unión se queda donde está (`file/models/file.model.ts:1`) y
+`lesson` y `module` la importan, que es la dirección de dependencia que el repo ya tiene.
+
+**Estado actual, a corregir:** `39f100d` implementó este punto pero con la unión declarada en
+`lesson/models/lesson.model.ts:1` y con el nombre `LessonContentType`. El valor del cambio —matar las copias
+anónimas— ya está; lo que falta es reubicarla. **Eso lo hace el Scope B de la SPEC 21**, junto con ajustar
+sus valores a `'image' | 'video' | 'document'`. Esta spec no vuelve a tocar esos archivos.
+
+**Advertencia aparte:** `content_type` no existe en ninguna capa del backend — la lección anidada que manda
+es sólo `{ id, title, lesson_number }` (ver SPEC 21, Out of scope). El campo se tipa igual, porque la UI de
+la SPEC 11 lo consume y `computeModuleStats` ya trata el `null` como "no hay dato", pero hoy **tipa un campo
+sin dato detrás**: por eso la unión termina llevando un `'document'` que nadie manda.
 
 **E. Se borra el código muerto.**
 
 - Cadena issuer completa: `IssuerResponseDto` (`payment.response.ts:4`), la entidad `Issuer`
-  (`payment.model.ts:3`), `PaymentMapper.mapIssuerListResponseToEntityArray`,
-  `PaymentMapper.mapIssuerResponseToEntity` y los dos imports muertos de `payment.service.ts:9,11`. El bug
-  `secure_thumbnail: response.thumbnail` (`payment.mapper.ts:16`) desaparece con ella.
-- `CourseMapper.mapResponseToCourseArray`, `LessonMapper.mapResponseToLessonArray` y
-  `ModuleMapper.mapResponseToModuleArray` — cero llamadores. Las variantes `*PopulatedArray` **sí** se usan
-  (`module.service.ts:55`, `lesson.service.ts:29`) y no se tocan.
-- `LessonDto` (`lesson/models/lesson.model.ts`): cero consumidores en todo el repo, ni siquiera su
-  propio archivo lo usa. **Hallazgo de esta spec**, no estaba en la deuda de la 15.
+  (`payment.model.ts:3`), `PaymentMapper.mapIssuerListResponseToEntityArray` (`payment.mapper.ts:7`),
+  `PaymentMapper.mapIssuerResponseToEntity` (`payment.mapper.ts:11`) y los dos imports de
+  `payment.mapper.ts:1,3`. El bug `secure_thumbnail: response.thumbnail` (`payment.mapper.ts:17`) desaparece
+  con ella. `payment.service.ts` ya no importa nada de issuer (lo sacó la SPEC 19), así que ahí no hay nada
+  que borrar.
+- `CourseMapper.mapResponseToCourseArray` (`course.mapper.ts:63`),
+  `LessonMapper.mapResponseToLessonArray` (`lesson.mapper.ts:30`) y
+  `ModuleMapper.mapResponseToModuleArray` (`module.mapper.ts:27`) — cero llamadores. Las variantes
+  `*PopulatedArray` **sí** se usan (`module.service.ts:55`, `lesson.service.ts:27`) y no se tocan.
+- `LessonDto` (`lesson/models/lesson.model.ts:38`): cero consumidores en todo el repo, ni siquiera su
+  propio archivo lo usa. **Hallazgo de esta spec**, no estaba en la deuda de la 15. No confundir con
+  `SaveLessonDto`, que sí se usa.
 
-**F. `file.service.getFileByPublicId` pasa por `FileMapper`** y devuelve `UploadedFile` en vez del
-`ApiResponse<FileResponseDto>` crudo. Es el último lugar que viola el invariante que las nueve cabeceras
-declaran. El otro (`lesson.service.getLessonById` con `http.get<any>` y sin `.data`) **ya fue arreglado a
-mano fuera de spec**, en la rama `spec-15-separar-dtos-por-feature` y sin commitear al momento de escribir
-esto: hoy es `http.get<ApiResponse<LessonResponseDto>>` + `lessonResponse.data`. Esta spec no lo incluye.
+**F. Ningún método de `FileService` devuelve el sobre crudo al llamador.** Son **tres** los que lo hacen hoy,
+los tres en `file/services/file.service.ts`, y cada uno se resuelve distinto:
+
+- **`getFileByPublicId` (`:78-90`) se borra.** Pega a `GET file/get/:public_id`, que **no existe en el
+  backend**: la única lectura individual es `GET /file/:id`, y `:id` es el `_id` de Mongo, no el `public_id`
+  de Cloudinary (ver SPEC 21, "Rutas que el frontend llama y el backend no expone"). No tiene llamadores, así
+  que no hay nada que reapuntar. Pasarlo por `FileMapper` —como planteaba el borrador de esta spec— sería
+  darle una firma prolija a un método que no puede funcionar.
+- **`deleteFile` (`:49`) y `deleteCourseThumbnail` (`:64`)** declaran `Observable<ApiResponse<boolean>>` y
+  pasan a `Observable<boolean>` leyendo `.data`. No llevan mapper: `boolean` no es un DTO, no hay nada que
+  traducir. `deleteFile` tiene un llamador (`auth/pages/user-profile-page/user-profile-page.component.ts:103`)
+  que hay que reapuntar; `deleteCourseThumbnail` no tiene ninguno.
+
+  Ojo: los **paths** de esos dos endpoints tampoco matchean al backend (espera
+  `DELETE /api/file/:folder/:id_entity`, dos segmentos). Esta spec **no** los corrige — sólo desenvuelve el
+  sobre. El path queda documentado en la SPEC 21.
+
+`lesson.service.getLessonById` ya está bien: es `http.get<ApiResponse<LessonResponseDto>>` +
+`lessonResponse.data` (`lesson.service.ts:36-47`), y no queda ningún `http.get<any>` / `post<any>` /
+`put<any>` en `src/app`.
 
 **G. Convenciones, como sección normativa.** Se escriben acá y se aplican **sólo a los archivos que esta
 spec abre** — sin pasada global por el repo:
@@ -138,35 +177,43 @@ spec abre** — sin pasada global por el repo:
    `output<TeacherRequestDTO>()` o el parámetro de un handler son anotaciones legítimas en un componente.
 
 **H. El mapper construye el body; el componente sólo lo entrega.** Un DTO es un `interface`: no existe en
-runtime y no puede producir nada. El repo ya tiene cinco métodos salientes (`AuthMapper.mapFormToUserDTO`,
+runtime y no puede producir nada. El repo ya tiene cinco métodos salientes de DTO (`AuthMapper.mapFormToUserDTO`,
 `mapFormToPasswordDTO`, `CourseMapper.mapToCourseDto`, `LessonMapper.mapToCreateLessonDto`,
 `ModuleMapper.mapToModuleDto`), así que la regla no es nueva — está incumplida en dos lugares y de más en un
-tercero:
+tercero. Hay además dos métodos salientes que **no** producen un DTO: `CourseQueryMapper.toQueryParams` y
+`toRequestParams`, que traducen `CourseSearchQuery` a query params. No cuentan para esta regla ni se tocan —
+refuerzan que construir el lado saliente es del mapper.
 
-- `teacher-request/components/teacher-request-form/teacher-request-form.component.ts:83-89` arma el literal
+- `teacher-request/components/teacher-request-form/teacher-request-form.component.ts:82-90` arma el literal
   `TeacherRequestDTO` a mano, con el `experienceLevel!` y el spread condicional de `portfolioUrl` adentro
-  del componente. `TeacherRequestMapper` tiene sólo el lado entrante. **Nace
+  del componente. `TeacherRequestMapper` tiene sólo el lado entrante
+  (`mapApiResponseToTeacherRequest`). **Nace
   `TeacherRequestMapper.mapFormToTeacherRequestDTO( form : FormGroup ) : TeacherRequestDTO`** con esa lógica
   movida tal cual, y el componente queda con `this.submitRequest.emit( TeacherRequestMapper.mapFormToTeacherRequestDTO( this.teacherRequestForm ) )`.
-  El `output<TeacherRequestDTO>()` y el handler `onSubmitRequest( dto : TeacherRequestDTO )` de
-  `become-teacher-page.component.ts:58` se quedan: son el borde, no la construcción.
+  El `output<TeacherRequestDTO>()` (`:24`) y el handler `onSubmitRequest( teacherRequestDTO : TeacherRequestDTO )`
+  de `become-teacher-page.component.ts:65` se quedan: son el borde, no la construcción.
 - `payment/state/checkout-form-state.ts:238-253` arma `CreateOrderRequestDTO` a mano. **Nace
   `OrderMapper.mapCheckoutToCreateOrderRequest( items, token, paymentMethod, installments, cardholder )`**
   y el state pasa a juntar los insumos y delegar la forma. No recibe un `FormGroup` porque el payload
   compone tres fuentes (los items del carrito, el token que devuelve `createCardToken` y el form del
   titular); la firma es explícita por eso. Beneficio extra: el payload que lleva el token de la tarjeta, el
   mail y el documento queda escrito en **un** solo lugar, que es más fácil de mantener fuera de un `console.log`.
-- `auth/components/form-login/form-login.component.ts:50` **ya** pasa por `AuthMapper.mapFormToUserDTO`; su
+- `auth/components/form-login/form-login.component.ts:67` (import en `:10`) **ya** pasa por `AuthMapper.mapFormToUserDTO`; su
   import de `UserDTO` sólo anota una variable local cuyo tipo el mapper ya devuelve. Se borra la anotación
   redundante y con ella el import: ese componente deja de tocar el DTO.
 
 ### Out of scope
 
-- **Mover los mappers de `src/app/mappers/` a cada feature.** Son 11 archivos más todos sus importadores, y
-  es otro diff mecánico del tamaño del paso 1 de la SPEC 15. Va en su propia spec, junto con qué pasa con el
-  alias `@mappers/*`.
-- **Partir `LessonResponseDto` en respuesta + request** y resolver el `id ?: string` que también declaran
-  `Lesson` y `LessonPopulated` (deuda 15.1). Arrastra los modelos internos y no es un movimiento.
+- **La opcionalidad y nullability de los DTO.** Era el punto D y el paso 6; está en la **SPEC 21**, resuelta
+  campo por campo contra el fuente del backend. Incluye `spots_remaining`, `capacity`, los `?? []` de module
+  y pagination, los cuatro campos de `LessonPopulatedResponseDto.file`, dónde vive la unión de
+  `resource_type` y qué valores lleva, el `owner` nullable y la guarda de `auth.service.ts:100`.
+- **Mover los mappers de `src/app/mappers/` a cada feature.** Son **13** archivos más todos sus importadores,
+  y es otro diff mecánico del tamaño del paso 1 de la SPEC 15. Va en su propia spec, junto con qué pasa con
+  el alias `@mappers/*` y con los dos que no tienen feature obvia: `query-params.mapper.ts` es una interfaz
+  genérica y `pagination.mapper.ts` opera sobre el sobre compartido.
+- **Partir `LessonResponseDto` en respuesta + request** (deuda 15.1). Arrastra los modelos internos y no es un
+  movimiento. El `id ?: string` que la acompañaba lo resuelve la SPEC 21: el backend manda `id` siempre.
 - **`min_length` / `max_length` de `IdentificationTypeResponseDto`** tipados `string` donde MercadoPago
   documenta número (deuda 15.1). Necesita una respuesta real del endpoint de identification-types, que es
   verificación de datos, no de tipos.
@@ -185,7 +232,7 @@ tercero:
   de `@interfaces/*` (punto G.5).
 - **Tests.** `ng test` no compila en este repo desde antes (`angular.json` referencia `@videojs/themes`, que
   no está instalado — ver `CLAUDE.md`). La verificación es la misma que usó la SPEC 15: `tsc --noEmit` por
-  paso, `npm run build` al final y pase manual con el backend corriendo.
+  paso, `npm run build` al final y pase manual.
 
 ## Data model
 
@@ -194,8 +241,8 @@ diferencia de la SPEC 15:
 
 - **Nuevo:** `UserResponseDto` (`auth/models/auth.response.ts`) — la forma cruda del usuario, que hoy no
   existe como tipo propio.
-- **Nuevo:** `LessonContentType` (`lesson/models/lesson.model.ts`) — `'video' | 'document'`, hoy inline
-  en dos archivos de `module`.
+- **Reusado, no nuevo:** `ResourceValidTypes` (`file/models/file.model.ts`) pasa a tipar los seis sitios que
+  declaraban la unión inline, en `lesson` y `module`. Sus valores los ajusta la SPEC 21.
 - **Nuevos métodos de mapper (punto H):** `TeacherRequestMapper.mapFormToTeacherRequestDTO` y
   `OrderMapper.mapCheckoutToCreateOrderRequest`. No agregan tipos: mueven código que hoy vive en un
   componente y en un state.
@@ -203,9 +250,9 @@ diferencia de la SPEC 15:
 - **Borrado:** `Issuer`, `IssuerResponseDto`, `LessonDto`.
 - **Movido sin cambios:** `CourseDTO`, `SaveLessonDto`, `ModuleDTO`, `TeacherRequestDTO`,
   `CreateOrderRequestDTO`, `OrderPayerDTO`, `ItemQuantity`, `UserDTO`, `PasswordDTO`.
-- **Opcionalidad a definir en el paso de verificación (punto D):** `spots_remaining` en los dos DTO de
-  course, `lessons` en los dos de module, los cuatro campos de `LessonPopulatedResponseDto.file`, y el ancho
-  de `ResourceValidTypes`. Cada uno queda requerido-sin-defensa u opcional-con-defensa, nunca las dos cosas.
+- **Sin cambios de opcionalidad.** Ninguna declaración pasa de requerida a opcional ni al revés en esta
+  spec: eso es la SPEC 21. Acá los símbolos cambian de archivo y de nombre, no de forma — salvo
+  `AuthResponseDto.user`, que pasa de `User` a `UserResponseDto`.
 
 ## Implementation plan
 
@@ -217,15 +264,18 @@ diferencia de la SPEC 15:
 
 2. **Crear `auth/models/auth.response.ts`.** Declarar `UserResponseDto` y `AuthResponseDto`, borrar
    `AuthResponse` de `auth.model.ts`, y reescribir `AuthMapper.mapResponseToUser` para que su parámetro
-   sea `AuthResponseDto` — el cuerpo del método no cambia, pero ahora cruza una frontera real. Reapuntar
-   `auth/services/auth.service.ts` y `mappers/auth.mapper.ts`.
+   sea `AuthResponseDto` — el cuerpo del método no cambia, pero ahora cruza una frontera real. Reapuntar las
+   once referencias: `auth/services/auth.service.ts:9,45,47,62,70,78,93,121,183,204` y
+   `mappers/auth.mapper.ts:2,6`. `user` y `token` se declaran requeridos.
 
-3. **Nombrar las dos uniones inline.** Declarar `LessonContentType` en `lesson.model.ts`; que
-   `module.model.ts` y `module.response.ts` la importen. Reemplazar los dos `'image' | 'video'` de lesson
-   por `ResourceValidTypes` importado de `@file/models/file.model`.
+3. **Reemplazar las uniones inline por `ResourceValidTypes`**, importada de `@file/models/file.model`, en los
+   seis sitios de la tabla del punto C. **Parcialmente hecho en `39f100d`**, que mató las copias anónimas
+   pero declaró la unión en `lesson.model.ts:1` como `LessonContentType`. Reubicarla a `file` y ajustar sus
+   valores es el paso 4 de la SPEC 21; acá no se vuelve a tocar.
 
 4. **Devolverle al mapper la construcción del body** (punto H). Crear
-   `TeacherRequestMapper.mapFormToTeacherRequestDTO` moviendo las líneas 82-89 del componente tal cual, y
+   `TeacherRequestMapper.mapFormToTeacherRequestDTO` moviendo las líneas 82-90 del componente tal cual
+   (el destructuring de `getRawValue()` incluido), y
    dejar el `submit()` del formulario en una sola llamada. Crear
    `OrderMapper.mapCheckoutToCreateOrderRequest` moviendo el literal de `checkout-form-state.ts:238-253`,
    con el comentario de "este payload no se loguea nunca" pegado al método. Borrar la anotación redundante
@@ -237,20 +287,16 @@ diferencia de la SPEC 15:
    solo si aparece un consumidor): cadena issuer, los tres `map*Array` sin llamadores, `LessonDto`.
    `npm run build` después de este paso: es el único con riesgo de comportamiento.
 
-6. **Verificar las incoherencias contra el backend corriendo y resolverlas.** Levantar
-   `seminario-angular-backend`, loguear las respuestas crudas de `GET courses/`, `GET courses/detailed/:id`,
-   `GET modules/course/:id`, `GET lessons/populated/course/:id` y `GET files/:public_id`, y comprobar campo
-   por campo de la tabla del punto D qué llega realmente. Después, por cada campo: o el DTO pasa a opcional
-   y la defensa se queda, o la defensa se borra. Igualar las dos declaraciones de `spots_remaining`. Si el
-   backend sólo manda `image`/`video`, angostar `ResourceValidTypes`.
+6. **Limpiar `FileService`** (punto F). Borrar `getFileByPublicId`, que pega a un endpoint inexistente y no
+   tiene llamadores. Pasar `deleteFile` y `deleteCourseThumbnail` de `Observable<ApiResponse<boolean>>` a
+   `Observable<boolean>` leyendo `.data` — sin mapper, `boolean` no es un DTO. `deleteFile` tiene **un**
+   llamador (`auth/pages/user-profile-page/user-profile-page.component.ts:103`), que hay que reapuntar;
+   `deleteCourseThumbnail` no tiene ninguno. Los paths de esos dos endpoints **no** se corrigen acá.
 
-7. **Pasar `getFileByPublicId` por `FileMapper`** y actualizar su firma a `Observable<UploadedFile>`. No
-   tiene llamadores, así que no hay nada más que reapuntar.
-
-8. ~~**Borrar el alias `@interfaces/*`.**~~ **Hecho en la SPEC 19.** Los siete imports se reapuntaron a su
+7. ~~**Borrar el alias `@interfaces/*`.**~~ **Hecho en la SPEC 19.** Los siete imports se reapuntaron a su
    alias de feature y la entrada salió de `tsconfig.json`, en ese orden. Nada que hacer acá.
 
-9. **Aplicar las convenciones del punto G a los archivos tocados** y escribir las cabeceras de los seis
+8. **Aplicar las convenciones del punto G a los archivos tocados** y escribir las cabeceras de los seis
    `*.request.ts` con el invariante correcto (se importa para anotar un borde; construir es del mapper).
    Cerrar con `npm run build` y el pase manual: explorar cursos, abrir `/course/:id`, agregar al carrito,
    llegar a `/payment/buy/pay` y pagar con una tarjeta de prueba, abrir `/auth/me`, enviar una solicitud en
@@ -267,19 +313,21 @@ diferencia de la SPEC 15:
       `grep -rn "\bAuthResponse\b" src/` no devuelve nada y `AuthMapper.mapResponseToUser` recibe
       `AuthResponseDto`, no un tipo que embuta `User`.
 - [ ] `auth/models/auth.model.ts` exporta exactamente dos símbolos: `AuthStatus` y `User`.
-- [ ] No queda ninguna copia inline de las dos uniones: las únicas apariciones de `'image' | 'video'` y
-      `'video' | 'document'` en `src/app` son las declaraciones de `ResourceValidTypes` y
-      `LessonContentType`.
+- [x] No queda ninguna copia inline de las uniones:
+      `grep -rn "'image' | 'video'\|'video' | 'document'" src/app --include=*.ts` devuelve sólo
+      declaraciones de tipo, ningún uso. **Cumplido en `39f100d`.** Que la declaración que sobrevive sea
+      `ResourceValidTypes` en `file` y no `LessonContentType` en `lesson` lo cierra la SPEC 21.
 - [ ] `grep -rn "Issuer" src/app --include=*.ts` no devuelve nada salvo el comentario de
-      `mercadopago-fields.model.ts:2`, que menciona `mp.getIssuers` como parte de la API del SDK.
+      `mercadopago-fields.model.ts:2`, que menciona `mp.getIssuers` como parte de la API del SDK. Hoy
+      devuelve ocho líneas, siete de ellas en `payment.mapper.ts` / `payment.model.ts` / `payment.response.ts`.
 - [ ] `grep -rn "mapResponseToCourseArray\|mapResponseToLessonArray\|mapResponseToModuleArray\|LessonDto" src/`
       no devuelve nada. Las tres variantes `*PopulatedArray` siguen existiendo y siguen teniendo su llamador.
-- [ ] Ningún mapper aplica `??` sobre un campo que su DTO declara requerido y no-null: para cada fila de la
-      tabla del punto D, el campo está o requerido sin defensa, o opcional con defensa. Las dos
-      declaraciones de `spots_remaining` son idénticas entre sí.
-- [ ] `grep -n "'image'" src/app/mappers/lesson.mapper.ts` no devuelve el `?? 'image'`.
-- [ ] `file.service.getFileByPublicId` devuelve `Observable<UploadedFile>` y pasa por `FileMapper`; ningún
-      método de ningún servicio devuelve un `ApiResponse<...>` crudo al llamador.
+- [ ] **Ninguna declaración cambió de opcionalidad.** `git diff` no muestra ningún `?:` agregado o quitado ni
+      ningún `| null` agregado o quitado: esta spec mueve y renombra, no retipa. Las defensas `??` de los
+      mappers siguen exactamente como estaban — resolverlas es la SPEC 21.
+- [ ] `grep -rn "getFileByPublicId" src/` no devuelve nada, y ningún método de ningún servicio devuelve un
+      `ApiResponse<...>` crudo al llamador: `grep -rn "Observable<ApiResponse" src/app --include=*.service.ts`
+      no devuelve nada (hoy devuelve `file.service.ts:49` y `:64`).
 - [ ] Ningún componente construye un DTO de salida: `TeacherRequestMapper.mapFormToTeacherRequestDTO` y
       `OrderMapper.mapCheckoutToCreateOrderRequest` existen, y ni `teacher-request-form.component.ts` ni
       `checkout-form-state.ts` contienen un literal de objeto anotado con un tipo de request.
@@ -291,16 +339,14 @@ diferencia de la SPEC 15:
 - [x] `grep -rn "@interfaces/" src/` no devuelve nada y `tsconfig.json` ya no declara la entrada
       `@interfaces/*`. **Cumplido por la SPEC 19.**
 - [ ] `npx tsc -p tsconfig.app.json --noEmit` limpio y `npm run build` sin errores ni warnings nuevos.
-- [ ] El paso 6 quedó registrado: la spec o su companion de deuda anota, por cada campo de la tabla D, qué
-      manda el backend realmente. Si no se pudo verificar un campo, queda dicho cuál y por qué, y el campo
-      no se toca.
 - [ ] Pase manual con el backend corriendo: explorar cursos, `/course/:id`, agregar al carrito,
-      `/payment/buy/pay`, `/auth/me`, `/become-teacher` y una lección con archivo — todo renderiza los mismos
-      datos que antes.
-- [ ] Los dos bodies que cambiaron de dueño salen idénticos: el `POST teacher-requests/` de
-      `/become-teacher` y el `POST orders/` de `/payment/buy/pay`, comparados campo por campo en la pestaña
-      Network contra lo que enviaban antes del cambio (incluido que `portfolioUrl` se omita cuando el campo
-      quedó vacío).
+      `/payment/buy/pay`, `/auth/me` y una lección con archivo — todo renderiza los mismos datos que antes.
+- [ ] El `POST orders/` de `/payment/buy/pay` sale **idéntico**, comparado campo por campo en la pestaña
+      Network contra lo que enviaba antes del cambio. Es el único body verificable de los dos que cambian de
+      dueño: el `POST teacher-requests/` de `/become-teacher` **no se puede comparar contra una respuesta
+      real** porque ese endpoint no existe en el backend (ver SPEC 21). Para ése, la comparación es del
+      payload en Network contra el literal que armaba el componente, incluido que `portfolioUrl` se omita
+      cuando el campo quedó vacío.
 
 ## Decisiones
 
@@ -319,15 +365,23 @@ diferencia de la SPEC 15:
   convertía un diff mecánico en uno que había que leer línea por línea; acá el tipo **cambia de forma** de
   todos modos (su campo `user` pasa a ser otro tipo), así que el diff hay que leerlo igual y el nombre queda
   alineado con los otros diez DTOs.
-- **Sí:** verificar contra el backend antes de resolver las defensas, caso por caso. Las dos salidas rápidas
-  —"gana la defensa, el DTO pasa a opcional" y "gana el tipo, se borra la defensa"— son adivinanzas en
-  direcciones opuestas, y adivinar es exactamente lo que la deuda reportó. Una defensa puede estar ahí porque
-  alguien la vio fallar o porque se copió de la línea de arriba, y sólo la respuesta real lo distingue.
+- **Sí:** la alineación de opcionalidad sale de esta spec y va a la 20. Son dos trabajos de naturaleza
+  distinta: acá los símbolos cambian de archivo y el compilador es el checklist completo; allá cada campo
+  necesita una respuesta sobre qué manda el backend y el compilador no la tiene. Mezclados, el documento
+  obligaba a leer las dos mitades juntas y cada edición en una pedía releer la otra.
+- **Sí:** esta spec **no toca ninguna defensa `??`**, ni siquiera las que parecen obvias. Un `??` que se
+  borra "de paso" dentro de un diff de mudanza es un cambio de comportamiento escondido en un commit
+  mecánico. Si la 20 no se implementa nunca, las defensas quedan como están y el repo sigue funcionando
+  igual que hoy.
 - **Sí:** las uniones compartidas viven en el archivo de modelo de la feature dueña del **concepto**, no de
-  la que las usa. `ResourceValidTypes` es de `file` y `lesson` la importa; `LessonContentType` es de `lesson`
-  y `module` la importa, aunque hoy el campo sólo exista anidado en los dos tipos de `module`. La
+  la que las usa. `resource_type` es un campo del archivo, así que `ResourceValidTypes` es de `file` y
+  `lesson`/`module` la importan — también porque esa es la dirección de dependencia que el repo ya tiene. La
   alternativa — que cada feature declare la suya — deja el mismo concepto con dos nombres, que es el estado
   del que venimos.
+- **Sí:** una sola unión para `content_type` y `resource_type`, en vez de las dos que planteaba el borrador.
+  El precio es que el tipo queda más ancho que el contrato (`'document'` que el backend no acepta todavía), y
+  se paga a propósito: un tipo, un nombre, una ruta. La consecuencia —que la unión no sirva para
+  exhaustividad— queda registrada en la SPEC 21.
 - **Sí:** borrar la cadena issuer completa en vez de arreglar `secure_thumbnail: response.thumbnail`.
   Arreglar un mapper que nadie llama es trabajo que no se puede verificar; el borrado sí. El criterio es el
   mismo que para los tres `map*Array` y `LessonDto`: si nadie lo usa, no se arregla, se borra. Va en su
@@ -356,9 +410,9 @@ diferencia de la SPEC 15:
 - **No:** separar `experience_level` del DTO de la unión que tipa el formulario. Son textualmente idénticas
   y duplicarlas es deshacer la deduplicación que la SPEC 15 hizo a propósito. El riesgo queda documentado,
   no mitigado.
-- **No:** validación en runtime. El `ResourceValidTypes` ancho y los campos que pueden faltar se resuelven
-  angostando o abriendo el **tipo**, no agregando guards: el repo no tiene librería de validación y meter una
-  es una decisión de stack que merece su propia discusión.
+- **No:** validación en runtime. Los campos que pueden faltar se resuelven angostando o abriendo el **tipo**
+  (en la SPEC 21), no agregando guards: el repo no tiene librería de validación y meter una es una decisión
+  de stack que merece su propia discusión.
 - **No:** mover los mappers a su feature, aunque sea el paso lógico siguiente y la deuda lo señale. Mezclar
   11 archivos de mudanza con decisiones de modelado vuelve el diff ilegible, que es exactamente el motivo por
   el que la SPEC 15 puso su rename en el paso 1 y solo.
@@ -370,20 +424,21 @@ diferencia de la SPEC 15:
 
 | Riesgo | Mitigación |
 | --- | --- |
-| El paso 5 no se puede completar porque el backend no está disponible o un endpoint no devuelve el caso borde | Es el único paso que depende de algo externo. Si un campo no se puede verificar, queda sin tocar y anotado en la deuda — nunca se resuelve "por intuición". Los pasos 1 a 4, 6 y 7 no dependen de él y se entregan igual. |
 | Borrar la cadena issuer rompe algo que no aparece en un `grep` (uso dinámico, string en un template) | `IssuerResponseDto` e `Issuer` son tipos: no existen en runtime y no pueden referenciarse desde un `.html`. Los dos métodos de `PaymentMapper` son estáticos y se llaman por nombre. El commit va aislado para revertirlo sin arrastrar el resto. |
 | Mover `ItemQuantity` a `payment` crea un ciclo `cart` ↔ `payment` | La dependencia queda en una sola dirección: `cart` importa de `payment` y `payment` deja de importar de `cart`. Se verifica con `npm run build`, que falla ante un ciclo de módulos. |
-| Cambiar la opcionalidad de un campo del DTO propaga `undefined` a los modelos internos y rompe templates con `strictTemplates` | Es el comportamiento buscado: si el campo puede faltar, el template tiene que decidir qué muestra. Los errores aparecen en compilación, no en runtime, y el paso 5 se cierra sólo cuando `npm run build` está limpio. |
 | La SPEC 16 y esta tocan `auth.service.ts`, `file.service.ts` y `teacher-request.service.ts` | El orden es 15 → 16 → 17, y el merge de la 16 tiene que entrar antes de empezar esta. Si se invierte, los conflictos caen sobre los `catchError` de esos tres servicios, que es donde las dos specs escriben. |
-| La SPEC 16 también toca `shared/models/api.response.ts` — pasa `ok` y `status` de `ErrorResponse` a opcionales, porque la rama de excepción no prevista del backend manda solo `error` | Es un archivo que esta spec abre (punto A declara que ese archivo se queda **solo** con el sobre genérico). El cambio de la 16 es compatible: `ErrorResponse` es parte del sobre genérico y se queda ahí. Con el orden 16 → 17 respetado no hay conflicto; al revés, el diff de la 16 cae sobre líneas que esta spec ya movió. |
-| Mover la construcción del payload de checkout al mapper cambia el body sin que nadie lo note, y el pago falla en MercadoPago | El literal se mueve **tal cual**, sin reordenar ni renombrar campos, y el criterio de aceptación exige comparar el `POST orders/` en Network contra el anterior. El paso va después del borrado de muerto y antes de tocar opcionalidades, así que si el pago se rompe hay un solo commit sospechoso. |
+| Mover la construcción del payload de checkout al mapper cambia el body sin que nadie lo note, y el pago falla en MercadoPago | El literal (`checkout-form-state.ts:238-253`, reverificado) se mueve **tal cual**, sin reordenar ni renombrar campos, y el criterio de aceptación exige comparar el `POST orders/` en Network contra el anterior. El paso 4 va antes del borrado de muerto y de tocar opcionalidades, en su propio commit, así que si el pago se rompe hay un solo commit sospechoso. *(El borrador decía "después del borrado de muerto"; el orden del plan es 4 → 5 → 6.)* |
 | Borrar `@interfaces/*` de `tsconfig.json` deja un import sin resolver que el IDE autocompleta igual | Los siete imports se reapuntan **antes** de sacar la entrada, no después: en ese orden el `npm run build` del paso 8 falla ante cualquiera que haya quedado. El alias no tiene consumidores fuera de `src/app`. |
-| El arreglo manual de `getLessonById` sigue sin commitear en la rama de la SPEC 15 y se pierde | Hay que commitearlo con la 15 (o aparte) antes de abrir la rama de esta spec. Está anotado en Scope F justamente para que no desaparezca. |
 
 ## Lo que esta spec **no** hace
 
+- **Cambiar la opcionalidad o la nullability de ningún campo, ni tocar ninguna defensa `??` de ningún
+  mapper.** Eso es la SPEC 21.
+- Reubicar la unión a `file` ni ajustar sus valores a `'image' | 'video' | 'document'` (SPEC 21, Scope B).
+- Corregir los paths de `deleteFile` / `deleteCourseThumbnail`, ni ninguna de las rutas que el frontend
+  llama y el backend no expone (documentadas en la SPEC 21).
 - Mover los mappers a su feature.
-- Partir `LessonResponseDto` en respuesta + request, ni resolver el `id ?: string` de `Lesson`.
+- Partir `LessonResponseDto` en respuesta + request.
 - Verificar `min_length` / `max_length` contra MercadoPago.
 - Separar `TeacherExperienceLevel` en dos uniones.
 - Agregar validación en runtime de los DTOs.

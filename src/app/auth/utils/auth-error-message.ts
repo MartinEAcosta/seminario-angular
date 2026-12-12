@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { ErrorResponse } from '@shared/models/api.response';
+import { readApiErrorMessage } from '@utils/api-error';
 
 // Concentra la regla de ruteo del error de los flujos de AuthService, para que
 // no quede copiada en cada `subscribe` (ver SPEC 16). Funciones puras, sin
@@ -37,21 +37,5 @@ export const getAuthErrorMessage = (
   const isIdentityStatus = error.status === 401 || error.status === 403 || error.status === 404;
   if( isIdentityStatus && !options.trustBackendMessage ) return fallback;
 
-  return readBackendMessage( error ) ?? fallback;
-};
-
-const readBackendMessage = ( error : HttpErrorResponse ) : string | null => {
-  const body : ErrorResponse | string | null = error.error;
-
-  // Cuando la respuesta no es JSON (404 de ruta de Express, error de proxy) el
-  // body llega como string. Se acepta solo si parece un mensaje y no una página
-  // HTML de error, que sería peor que el copy del front.
-  if( typeof body === 'string' ){
-    const trimmed = body.trim();
-    const looksLikeMessage = trimmed.length > 0 && trimmed.length <= 200 && !trimmed.includes('<');
-    return looksLikeMessage ? trimmed : null;
-  }
-
-  const message = body?.error;
-  return typeof message === 'string' && message.trim().length > 0 ? message : null;
+  return readApiErrorMessage( error ) ?? fallback;
 };

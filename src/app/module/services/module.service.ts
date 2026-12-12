@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ModuleMapper } from '@mappers/module.mapper';
-import { catchError, map, Observable, throwError } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
+import { apiError } from '@utils/api-error';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '@shared/models/api.response';
 import { ModulePopulatedResponseDto, ModuleResponseDto } from '@module/models/module.response';
@@ -28,9 +29,7 @@ export class ModuleService {
                     map(( modulesResponse ) => {
                       return ModuleMapper.mapResponseToModule(modulesResponse.data);
                     }),
-                    catchError( error => {
-                      return throwError(() => new Error(`${error.errorMessage}`));
-                    }),
+                    apiError('No pudimos guardar el módulo.'),
                   );
     }
     else{
@@ -40,9 +39,7 @@ export class ModuleService {
                     map(( modulesResponse ) => {
                       return ModuleMapper.mapResponseToModule(modulesResponse.data);
                     }),
-                    catchError( error => {
-                      return throwError(() => new Error(`${error.errorMessage}`));
-                    }),
+                    apiError('No pudimos guardar el módulo.'),
                   );
     }
   }
@@ -54,9 +51,7 @@ export class ModuleService {
                   map(( modulesResponse ) => {
                     return ModuleMapper.mapResponseToModulePopulatedArray(modulesResponse);
                   }),
-                  catchError( error => {
-                    return throwError(() => new Error(`${error.errorMessage}`));
-                  }),
+                  apiError('No pudimos cargar los módulos del curso.'),
                 );
   }
 

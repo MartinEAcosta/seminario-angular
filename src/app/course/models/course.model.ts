@@ -40,3 +40,28 @@ export interface CourseDTO {
     capacity?     : number | null;
 }
 
+export interface CurriculumLesson {
+    id    : string;
+    title : string;
+    lesson_number : number;
+    is_completed  : boolean;
+    position : number;
+}
+
+export interface CurriculumModule {
+    id    : string;
+    title : string;
+    unit  : number;
+    lessons : CurriculumLesson[];
+}
+
+export interface CourseCurriculum {
+    id_course       : string;
+    total_lessons   : number;
+    completed_count : number;
+    progress        : number;
+    is_course_completed : boolean;
+    resume_lesson_id : string | null;
+    modules : CurriculumModule[];
+}
+

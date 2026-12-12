@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
+import { forkJoin, map, Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
+
+import { apiError } from '@utils/api-error';
 
 import { FileMapper } from '@mappers/file.mapper';
 import { ApiResponse } from '@shared/models/api.response';
@@ -42,7 +44,7 @@ export class FileService {
                                       console.log(fileResponse)
                                       return FileMapper.mapResponseToFile( fileResponse.data );
                                     }),
-                                    catchError( ( error ) => throwError( () => error ) ),
+                                    apiError('No pudimos subir el archivo.'),
                                   );
   }
 
@@ -57,7 +59,7 @@ export class FileService {
                                         console.log(fileResponse);
                                         return fileResponse;
                                       }),
-                                      catchError( ( error ) => throwError( () => error ) ),
+                                      apiError('No pudimos eliminar el archivo.'),
                                     );
   }
   
@@ -71,7 +73,7 @@ export class FileService {
                                         console.log(fileResponse);
                                         return fileResponse;
                                       }),
-                                      catchError( ( error ) => throwError( () => error ) ),
+                                      apiError('No pudimos eliminar la portada del curso.'),
                                     );
   }
 
@@ -85,7 +87,7 @@ export class FileService {
                                       console.log(res);
                                       return res;
                                     }),
-                                    catchError( ( error ) => throwError( () => error ) ),
+                                    apiError('No pudimos cargar el archivo.'),
                                   )
   }
 

@@ -17,14 +17,20 @@ export interface ApiResponse<T> {
   data : T;
 }
 
-// El backend serializa los errores en dos formas distintas
-// (`HandlerResponses.handleError`): un `CustomError` manda `ok`/`status`/`error`,
-// y la rama de excepción no prevista manda solo `{ error : 'Internal Server Error' }`.
-// De ahí que `ok` y `status` sean opcionales: el único campo que mandan las dos
-// ramas es `error`. El status real se lee del `HttpErrorResponse`, nunca de acá.
+// Las dos ramas de `HandlerResponses.handleError` mandan la misma forma
+// `{ ok, status, error }`: la de `CustomError` con su mensaje, la de excepción no
+// prevista con `error: 'Internal Server Error'`. El mensaje está siempre en `error`,
+// nunca en `errorMessage`.
+//
+// Describe sólo las respuestas que pasaron por `handleError`. Las fallas que no
+// llegan a su código —middleware que tira sin atrapar, error handler default de
+// Express, 504 del proxy, CORS, usuario sin red— no traen este sobre, así que el
+// único lugar que lee este tipo es `@utils/api-error`, que lo castea desde
+// `HttpErrorResponse.error` contemplando que pueda ser `null`. Nadie lee `ok` ni
+// `status` de acá: el status real se toma del `HttpErrorResponse`.
 export interface ErrorResponse {
-  ok     ?: boolean;
-  status ?: number;
+  ok      : boolean;
+  status  : number;
   error   : string;
 }
 

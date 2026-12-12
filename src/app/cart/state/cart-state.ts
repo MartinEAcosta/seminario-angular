@@ -95,10 +95,4 @@ export class CartState {
     this.total.set(0);
   }
 
-  public calculateTotal = ( ) : number => {
-    this.paymentService.calculateTotal( this.getItemsArray() ).subscribe( value => { this.total.set(value) });
-    return this.total();
-  }
-
-
 }

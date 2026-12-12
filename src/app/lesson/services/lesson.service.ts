@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, throwError } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
+import { apiError } from '@utils/api-error';
 import { LessonMapper } from '@mappers/lesson.mapper';
 import { Lesson, LessonPopulated, SaveLessonDto } from '@lesson/models/lesson.model';
 import { ApiResponse } from '@shared/models/api.response';
@@ -26,10 +27,7 @@ export class LessonService {
                         // console.log(lessonResponse)
                         return LessonMapper.mapResponseToLessonPopulatedArray( lessonResponse );
                       }),
-                      catchError( ({ error }) => {
-                        console.log(error)
-                        return throwError(() => new Error(`${error.errorMessage}`));
-                      }),
+                      apiError('No pudimos cargar las lecciones del curso.'),
                     );
   }
 
@@ -39,10 +37,7 @@ export class LessonService {
                       map( (lessonResponse) => {
                         return LessonMapper.mapResponseToLesson( lessonResponse.data );
                       }),
-                      catchError( ({ error }) => {
-                        console.log(error)
-                        return throwError(() => new Error(`${error.errorMessage}`));
-                      })
+                      apiError('No pudimos cargar la lección.'),
                     );
   }
 
@@ -53,10 +48,7 @@ export class LessonService {
                       map( (lessonResponse) => {
                         return LessonMapper.mapResponseToLessonPopulated( lessonResponse.data );
                       }),
-                      catchError( (error) => {
-                        console.log(error);
-                        return throwError(() => new Error(`${error.errorMessage}`));
-                      }),
+                      apiError('No pudimos cargar la lección.'),
                     );
   }
 
@@ -68,10 +60,7 @@ export class LessonService {
 
     return request$.pipe(
       map( (lessonResponse) => LessonMapper.mapResponseToLesson( lessonResponse.data ) ),
-      catchError( ({ error }) => {
-        console.error(error?.errorMessage);
-        return throwError(() => new Error(`${error?.errorMessage}`));
-      }),
+      apiError('No pudimos guardar la lección.'),
     );
   }
 
@@ -82,10 +71,7 @@ export class LessonService {
               map( (response) =>{
                 return response.data;
               }),
-              catchError( ({ error }) => {
-                console.log(error)
-                return throwError(() => new Error(`${error.errorMessage}`));
-              }),
+              apiError('No pudimos eliminar la lección.'),
             );
   }
 

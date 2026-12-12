@@ -2,8 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { PaymentMapper } from '@mappers/payment.mapper';
 import { OrderMapper } from '@mappers/order.mapper';
-import { catchError, map, Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+
+import { apiError } from '@utils/api-error';
 
 import { ApiResponse } from '@shared/models/api.response';
 import { IdentificationTypeResponseDto } from '@payment/models/payment.response';
@@ -30,7 +32,7 @@ export class PaymentService {
                   map( ( paymentResponse ) => {
                     return PaymentMapper.mapIdentificationTypeListResponseToEntityArray( paymentResponse )
                   }),
-                  catchError((error) => { throw error;})
+                  apiError('No pudimos cargar los tipos de documento.'),
                 )
   }
 
@@ -43,7 +45,7 @@ export class PaymentService {
                   map( ( orderResponse ) => {
                     return OrderMapper.mapCreateOrderResponseToEntity( orderResponse );
                   }),
-                  catchError((error) => { throw error; })
+                  apiError('No pudimos procesar el pago. Intentá nuevamente.'),
                 )
   }
 
@@ -54,7 +56,7 @@ export class PaymentService {
                   map( ( paymentResponse ) => {
                     return paymentResponse.data;
                   }),
-                  catchError((error) => { throw error;})
+                  apiError('No pudimos calcular el total del carrito.'),
                 )
   }
 }

@@ -1,12 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, of, throwError } from 'rxjs';
+import { catchError, map, Observable, of } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Course, CourseDTO, CoursePopulated } from '@course/models/course.model';
+import { apiError } from '@utils/api-error';
+import { Course, CourseCurriculum, CourseDTO, CoursePopulated } from '@course/models/course.model';
 import { CourseMapper } from '@mappers/course.mapper';
 import { ApiResponse, PaginationResponse, PaginationResponseDto } from '@shared/models/api.response';
-import { CoursePopulatedResponseDto, CourseResponseDto } from '@course/models/course.response';
+import { CourseCurriculumResponseDto, CoursePopulatedResponseDto, CourseResponseDto } from '@course/models/course.response';
 import { PaginationMapper } from '@mappers/pagination.mapper';
 import { CourseSearchQuery } from '@shared/search/models/course-search.model';
 import { CourseQueryMapper } from '@mappers/course-query.mapper';
@@ -55,10 +56,7 @@ export class CourseService {
                           return CourseMapper.mapResponseToCourse(courseResponse.data);
                         }
                         ),
-                        catchError(({ error }) => {
-                          console.log(error);
-                          return throwError(() => new Error(`${error.errorMessage}`));
-                        })
+                        apiError('No pudimos cargar el curso.'),
                       );
   }
 
@@ -68,9 +66,7 @@ export class CourseService {
                         map((courseResponsePopulated) => {
                           return CourseMapper.mapResponseToCoursePopulated( courseResponsePopulated.data );
                         }),
-                        catchError( ({ error }) => {
-                          return throwError(() => new Error(`${error.errorMessage}`));
-                        })
+                        apiError('No pudimos cargar el curso.'),
                       )
   }
 
@@ -85,25 +81,34 @@ export class CourseService {
 
     return request$.pipe(
       map((courseResponse) => CourseMapper.mapResponseToCourse(courseResponse.data)),
-      catchError(({ error }) => {
-        console.error(error?.errorMessage);
-        return throwError(() => new Error(`${error?.errorMessage}`));
-      })
+      apiError('No pudimos guardar el curso.'),
     );
   };
 
   public deleteCourse = (id: string): Observable<boolean> => {
     return this.http
-      .delete<ApiResponse<boolean>>(`${this.baseURL}/delete/${id}`)
+      .delete<ApiResponse<{removed : boolean}>>(`${this.baseURL}/delete/${id}`)
       .pipe(
         map((courseResponse) => {
-          return courseResponse.ok;
+          return courseResponse.data.removed;
         }),
-        catchError(({ error }) => {
-          console.error(error.errorMessage);
-          throwError(() => new Error(`${error.errorMessage}`));
+        // Recupera en vez de relanzar, así que no usa `apiError`: el llamador
+        // distingue el fallo por el `false`, no por un error en el stream.
+        catchError(( err ) => {
+          console.error( err );
           return of(false);
         })
       );
   };
+
+  public getCurriculumByCourseId = ( id_course : string ) : Observable<CourseCurriculum> => {
+    return this.http
+                    .get<ApiResponse<CourseCurriculumResponseDto>>( `${this.baseURL}/${id_course}/curriculum` )
+                    .pipe(
+                      map( ( courseResponse ) => {
+                        return CourseMapper.mapResponseToCurriculum( courseResponse.data );
+                      }),
+                      apiError('No pudimos cargar el contenido del curso.'),
+                    );
+  }
 }

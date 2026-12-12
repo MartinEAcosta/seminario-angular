@@ -33,7 +33,7 @@ export interface UserDTO {
     last_name      ?: string;
     email           : string;
     password       ?: string | null;
-    id_file        ?: string;
+    id_file        ?: string | null;
 }
 
 export interface PasswordDTO {

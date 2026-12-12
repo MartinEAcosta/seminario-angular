@@ -20,7 +20,7 @@ export interface UploadedFile {
     id            : string,
     public_id     : string,
     folder        : string,
-    url          ?: string | null,
+    url           : string,
     size          : number,
     // Opcionales por lo mismo que en `FileResponseDto`: el backend puede no
     // mandar la clave. Hoy nadie los lee — los tres llamadores de `uploadFile`

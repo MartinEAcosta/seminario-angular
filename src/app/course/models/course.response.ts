@@ -2,7 +2,7 @@
 // en un componente: todo pasa antes por `CourseMapper`.
 // Las fechas se tipan `string`: `JSON.parse` no construye `Date`.
 
-import type { CourseOwner } from '@course/models/course.model';
+import type { CourseOwner, CurriculumModule } from '@course/models/course.model';
 
 export interface CourseResponseDto {
   id             : string;
@@ -36,4 +36,15 @@ export interface CoursePopulatedResponseDto {
   current_enrolled : number;
   capacity        ?: number;
   spots_remaining  : number | null;
+}
+
+
+export interface CourseCurriculumResponseDto {
+    id_course       : string;
+    total_lessons   : number;
+    completed_count : number;
+    progress        : number;
+    is_course_completed : boolean;
+    resume_lesson_id : string | null;
+    modules : CurriculumModule[];
 }

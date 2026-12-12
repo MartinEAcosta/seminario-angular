@@ -1,8 +1,8 @@
 // Practica vista en el curso de Fernando Herrera, similar a patrón DTO ( Data Transfer Object ),
 // utilizado previamente en Java.
-import type { Course, CourseDTO, CoursePopulated } from '@course/models/course.model';
+import type { Course, CourseCurriculum, CourseDTO, CoursePopulated } from '@course/models/course.model';
 import { ApiResponse } from '@shared/models/api.response';
-import type { CoursePopulatedResponseDto, CourseResponseDto } from '@course/models/course.response';
+import type { CourseCurriculumResponseDto, CoursePopulatedResponseDto, CourseResponseDto } from '@course/models/course.response';
 import { FormGroup } from '@angular/forms';
 
 export class CourseMapper {
@@ -29,8 +29,8 @@ export class CourseMapper {
             description: response.description,
             id_category: response.id_category,
             category_name: response.category_name,
-            thumbnail_url: response.thumbnail_url ?? "",
-            id_file: response.id_file ?? "",
+            thumbnail_url: response.thumbnail_url ?? null,
+            id_file: response.id_file ?? null,
             id_owner: response.id_owner,
             price: response.price ?? 0, // Si no existe, se asigna 0 por defecto
             current_enrolled: response.current_enrolled,
@@ -65,5 +65,17 @@ export class CourseMapper {
         return response.data.map( this.mapResponseToCourse );
     }
 
+    // Contrato idéntico al modelo interno, a propósito: el backend arma este DTO
+    // para esta pantalla campo por campo,
+    // sin claves ausentes ni conversiones, y su único `??` ya coincide con el
+    // `resume_lesson_id : string | null` del modelo. `modules` además llega tipado
+    // `CurriculumModule`, porque `course.response.ts` lo importa del modelo.
+    // Copiar campo por campo sería un clon escrito a mano que el compilador no
+    // puede equivocar; el DTO se mantiene declarado para que un cambio del backend
+    // rompa en un solo archivo, y este método queda como el lugar donde entraría
+    // la primera normalización real si alguna vez divergen.
+    static mapResponseToCurriculum ( response : CourseCurriculumResponseDto ) : CourseCurriculum {
+        return response;
+    }
 
 }

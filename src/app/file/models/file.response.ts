@@ -13,7 +13,7 @@ export interface FileResponseDto {
   // normalizar (`file.mapper.ts:5-15`), así que un `undefined` pierde la clave.
   // El DTO del backend los declara requeridos, pero su propio mapper no lo
   // garantiza — acá se tipa la realidad de runtime, no esa declaración.
-  url          ?: string;
+  url           : string;
   extension    ?: string;
   resource_type?: ResourceValidTypes;
 }

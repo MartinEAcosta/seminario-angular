@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, throwError } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
+import { apiError } from '@utils/api-error';
 import { ApiResponse } from '@shared/models/api.response';
 import { EnrollmentPopulatedResponseDto, EnrollmentResponseDto, ResumeLessonResponseDto } from '@enrollment/models/enrollment.response';
 import { Enrollment, EnrollmentDetailed, ResumeLesson } from '@enrollment/models/enrollment.model';
@@ -18,14 +19,6 @@ export class EnrollmentService {
 
   constructor() { }
 
-  // Un 500 puede volver sin body JSON: sin el `?.` esto explota con
-  // "Cannot read properties of undefined" y se pierde el error original.
-  private handleError = ( fallbackMessage : string ) => {
-    return ( { error } : any ) => throwError(
-      () => new Error( error?.errorMessage ?? fallbackMessage )
-    );
-  }
-
   public getAllEnrollments = ( ) : Observable<Enrollment[]> => {
     return this.http
                     .get<ApiResponse<EnrollmentResponseDto[]>>( `${this.baseURL}/` )
@@ -33,7 +26,7 @@ export class EnrollmentService {
                       map( ( enrollmentsResponse ) => {
                         return EnrollmentMapper.mapResponseToEnrollmentArray( enrollmentsResponse );
                       }),
-                      catchError( this.handleError('No pudimos recopilar las inscripciones.') ),
+                      apiError('No pudimos recopilar las inscripciones.'),
                     );
   }
 
@@ -44,7 +37,7 @@ export class EnrollmentService {
                       map( ( enrollmentResponse ) => { 
                         return EnrollmentMapper.mapResponseToEnrollmentDetailed( enrollmentResponse.data );
                       }),
-                      catchError( this.handleError('No pudimos recopilar la inscripción.') ),
+                      apiError('No pudimos recopilar la inscripción.'),
                     );
   }
 
@@ -55,7 +48,7 @@ export class EnrollmentService {
                       map( ( resumeResponse ) => {
                         return EnrollmentMapper.mapResponseToResumeLesson( resumeResponse.data );
                       }),
-                      catchError( this.handleError('No pudimos recuperar la lección a retomar.') ),
+                      apiError('No pudimos recuperar la lección a retomar.'),
                     );
   }
 
@@ -66,7 +59,7 @@ export class EnrollmentService {
                       map( ( enrollmentsResponse ) => {
                         return EnrollmentMapper.mapResponseToEnrollmentDetailedArray( enrollmentsResponse );
                       }),
-                      catchError( this.handleError('No pudimos recopilar tus inscripciones.') ),
+                      apiError('No pudimos recopilar tus inscripciones.'),
                     );
   }
 
@@ -77,8 +70,29 @@ export class EnrollmentService {
                       map( ( enrollmentResponse ) => {
                         return EnrollmentMapper.mapResponseToEnrollment( enrollmentResponse.data );
                       }),
-                      catchError( this.handleError('No pudimos recopilar la inscripción.') ),
+                      apiError('No pudimos recopilar la inscripción.'),
                     );
   }
 
+  public markLessonAsCompleted = ( id_enrollment : string , id_lesson : string ) : Observable<Enrollment> => {
+    return this.http
+                  .put<ApiResponse<EnrollmentResponseDto>>( `${this.baseURL}/completed-lessons` , { id_enrollment , id_lesson } )
+                  .pipe(
+                    map( ( enrollmentResponse ) => {
+                      return EnrollmentMapper.mapResponseToEnrollment( enrollmentResponse.data );
+                    }),
+                    apiError('No pudimos marcar la lección como completada.'),
+                  );
+  }
+
+  public unmarkLessonAsCompleted = ( id_enrollment : string , id_lesson : string ) : Observable<Enrollment> => {
+    return this.http
+                  .delete<ApiResponse<EnrollmentResponseDto>>( `${this.baseURL}/completed-lessons` , { body: { id_enrollment , id_lesson } } )
+                  .pipe(
+                    map( ( enrollmentResponse ) => {
+                      return EnrollmentMapper.mapResponseToEnrollment( enrollmentResponse.data );
+                    }),
+                    apiError('No pudimos marcar la lección como no completada.'),
+                  );
+    }
 }

@@ -74,9 +74,9 @@ export class EnrollmentService {
                     );
   }
 
-  public markLessonAsCompleted = ( id_enrollment : string , id_lesson : string ) : Observable<Enrollment> => {
+  public markLessonAsCompleted = ( id_course : string , id_lesson : string ) : Observable<Enrollment> => {
     return this.http
-                  .put<ApiResponse<EnrollmentResponseDto>>( `${this.baseURL}/completed-lessons` , { id_enrollment , id_lesson } )
+                  .put<ApiResponse<EnrollmentResponseDto>>( `${this.baseURL}/completed-lessons` , { id_course , id_lesson } )
                   .pipe(
                     map( ( enrollmentResponse ) => {
                       return EnrollmentMapper.mapResponseToEnrollment( enrollmentResponse.data );
@@ -85,9 +85,9 @@ export class EnrollmentService {
                   );
   }
 
-  public unmarkLessonAsCompleted = ( id_enrollment : string , id_lesson : string ) : Observable<Enrollment> => {
+  public unmarkLessonAsCompleted = ( id_course : string , id_lesson : string ) : Observable<Enrollment> => {
     return this.http
-                  .delete<ApiResponse<EnrollmentResponseDto>>( `${this.baseURL}/completed-lessons` , { body: { id_enrollment , id_lesson } } )
+                  .delete<ApiResponse<EnrollmentResponseDto>>( `${this.baseURL}/completed-lessons` , { body: { id_course , id_lesson } } )
                   .pipe(
                     map( ( enrollmentResponse ) => {
                       return EnrollmentMapper.mapResponseToEnrollment( enrollmentResponse.data );

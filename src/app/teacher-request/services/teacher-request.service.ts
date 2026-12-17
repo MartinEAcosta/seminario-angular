@@ -13,7 +13,6 @@ import { TeacherRequest, TeacherRequestDTO } from '@teacher-request/models/teach
   providedIn: 'root'
 })
 export class TeacherRequestService {
-
   private http = inject(HttpClient);
   private baseURL : string = `${environment.apiURL}teacher-requests`;
 

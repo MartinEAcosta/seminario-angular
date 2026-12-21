@@ -1,0 +1,133 @@
+@if( isOpen() ){
+    <aside class="lesson-index">
+        <header class="index-header">
+            <div class="header-top">
+                <h2 class="index-title">Contenido del curso</h2>
+
+                <button
+                    type="button"
+                    class="collapse-button"
+                    (click)="toggle.emit()"
+                    aria-label="Ocultar el contenido del curso">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                        stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+                        <path d="M9.5 4.5v15"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="progress-row">
+                <div
+                    class="progress-track"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    [attr.aria-valuenow]="completedCount()"
+                    [attr.aria-valuemax]="totalLessons()"
+                    [attr.aria-label]="'Lecciones vistas: ' + completedCount() + ' de ' + totalLessons()">
+                    <span class="progress-fill" [style.width.%]="progressPercent()"></span>
+                </div>
+
+                <span class="progress-count">{{ completedCount() }}/{{ totalLessons() }}</span>
+            </div>
+        </header>
+
+        @if( curriculumState.isLoading() ){
+            <div class="index-loader">
+                <app-loader />
+            </div>
+        }
+        @else if( curriculumState.error() ){
+            <p class="index-message">No pudimos cargar el contenido del curso.</p>
+        }
+        @else if( modules().length === 0 ){
+            <p class="index-message">Este curso todavía no tiene módulos publicados.</p>
+        }
+        @else {
+            <div class="modules">
+                @for( module of modules(); track module.id ){
+                    <section class="module">
+                        <button
+                            type="button"
+                            class="module-header"
+                            (click)="toggleModule( module.id )"
+                            [attr.aria-expanded]="isModuleOpen( module.id )">
+                            <span class="module-text">
+                                <!-- El número va dentro del título, no en una insignia aparte:
+                                     "1. Fundamentos" se lee como una sola cosa. -->
+                                <span class="module-title">{{ module.unit }}. {{ module.title }}</span>
+
+                                <span class="module-views">{{ module.completedLessons }}/{{ module.totalLessons }} vistas</span>
+                            </span>
+
+                            <svg class="chevron" [class.is-open]="isModuleOpen( module.id )"
+                                viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </button>
+
+                        @if( isModuleOpen( module.id ) ){
+                            <ul class="lessons">
+                                @for( lesson of module.lessons; track lesson.id ){
+                                    <li>
+                                        <a
+                                            class="lesson-row"
+                                            [class.is-current]="isCurrent( lesson.id )"
+                                            [class.is-done]="lesson.is_completed"
+                                            [routerLink]="[ '/enrollment' , id_enrollment() , 'lesson' , lesson.id ]"
+                                            [attr.aria-current]="isCurrent( lesson.id ) ? 'page' : null">
+
+                                            <!-- Tilde si está vista, play si es la actual, círculo vacío si no.
+                                                 La vista gana sobre la actual: el tilde es el dato, y que la fila
+                                                 sea la actual ya lo dice el resaltado y el `aria-current`. -->
+                                            <span class="lesson-state" aria-hidden="true">
+                                                @if( lesson.is_completed ){
+                                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                                                        stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                                        <path d="M5 12.5l4.5 4.5L19 7.5"/>
+                                                    </svg>
+                                                }
+                                                @else if( isCurrent( lesson.id ) ){
+                                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="none">
+                                                        <path d="M9 7.5v9l7.5-4.5z"/>
+                                                    </svg>
+                                                }
+                                            </span>
+
+                                            <span class="lesson-title">{{ lesson.title }}</span>
+
+                                            @if( lesson.is_completed ){
+                                                <span class="sr-only">Vista</span>
+                                            }
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                }
+            </div>
+        }
+    </aside>
+}
+@else {
+    <button
+        type="button"
+        class="index-pill"
+        (click)="toggle.emit()"
+        aria-label="Mostrar el contenido del curso">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+
+        <span class="pill-label">Contenido</span>
+
+        <span class="pill-track" aria-hidden="true">
+            <span class="pill-fill" [style.width.%]="progressPercent()"></span>
+        </span>
+
+        <span class="pill-count">{{ completedCount() }}/{{ totalLessons() }}</span>
+    </button>
+}

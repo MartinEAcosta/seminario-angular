@@ -1,85 +1,204 @@
 @use '@variables' as v;
 
-.container-content {
-    display: flex;
-    background-color: v.$white-custom;
-    padding: 1.5rem 0;
+// Dos columnas: índice y contenido. La tercera —el panel de comentarios de la
+// SPEC 22— entra como un track más en `.is-index-open` y como hermano del
+// `<main>`; nada de lo de acá hay que rehacer para sumarla.
+//
+// Colapsado NO es "columna de ancho cero": el índice se convierte en la píldora y
+// pasa a ser una fila arriba del contenido, que es lo que hace el artboard.
+.viewer-shell{
+    display: grid;
+    gap: v.$space-sm;
+    align-items: start;
+    width: min(100% - 2rem, 1440px);
+    margin-inline: auto;
+    padding: v.$space-sm 0;
+    font-family: v.$font-primary;
+
+    @include v.bp-up('lg'){
+        &.is-index-open{
+            grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+        }
+    }
 }
 
-.container-media{
+// El índice acompaña el scroll del contenido: la tarjeta se queda fija y la lista
+// de módulos scrollea por dentro (`.modules` ya tiene su propio overflow).
+.viewer-index{
+    min-width: 0;
+
+    @include v.bp-up('lg'){
+        .is-index-open > &{
+            position: sticky;
+            top: v.$space-xs;
+            max-height: calc(100vh - #{v.$space-sm} * 2);
+        }
+    }
+}
+
+.viewer-content{
     display: flex;
     flex-direction: column;
-    width: 55%;
-    height: auto;
-    margin-left: 1.5rem;
+    gap: v.$space-sm;
+    min-width: 0;
 }
 
-.container-title-lesson{
-    width: 100%;
-    content: '';
-    background-color: v.$black-custom;
-    border-radius: 0.5rem;
-    margin-bottom: 0.5rem;
-}
-
-.skeleton-box {
-    height: 3rem;
-    margin-bottom: 0.3rem;
-    border-radius: 0.5rem;
-    background: linear-gradient(90deg,
-            rgba(40, 40, 40, 0.10) 0%,
-            rgba(40, 40, 40, 0.15) 50%,
-            rgba(40, 40, 40, 0.10) 100%);
-    background-size: 200% 100%;
-    animation: gradientFade 1.6s ease-in-out infinite;
-}
-
-@keyframes gradientFade {
-    0%   { background-position: 0%; }
-    50%  { background-position: 100%; }
-    100% { background-position: 0%; }
-}
-
-.container-title-lesson h1{
-    color: v.$white-custom;
-    font-size: 1.5rem;
-    font-family: v.$font-primary;
-    font-weight: 400;
-    padding: 0.5rem 1rem;
-}
-
-.container-reserved-space{
-    width: 100%;
-    height: auto;
-    margin: auto;
-    border-radius: 0.5rem;
-    background-color: rgba(40, 40 , 40 , 0.1);
-    overflow: hidden;      /* importante para object-fit */
-}
-
-.box-shadow{
-    box-shadow: 6px 8px 15px rgba(40, 40 , 40 , 0.3);
-}
-
-.content-image{
+.media-frame{
     display: flex;
-    margin: auto;
-}
-
-.container-loader{
-    display: flex;
-    justify-content: center;
     align-items: center;
-    margin: auto;
+    justify-content: center;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    background-color: #15181a;
+    overflow: hidden;
 }
 
-.container-media-player{
-    position: relative;
+.lesson-image{
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
 }
-.error-text{
+
+.lesson-breadcrumb{
+    margin: 0 0 0.35rem;
+    font-size: v.$text-sm;
+    font-weight: 700;
+    color: v.$brand-color-deep;
+}
+
+.meta-head{
     display: flex;
-    color: rgb(40, 40, 40 , 0.8);
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-xs;
+}
+
+.lesson-title{
+    margin: 0;
+    font-size: v.$text-xl;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: v.$black-custom;
+}
+
+// Alterna: sin ver es una acción ("Marcar como vista"), vista es un estado
+// ("Vista") en verde. `aria-pressed` es lo que le dice a un lector de pantalla que
+// el mismo botón deshace.
+.seen-button{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1rem;
+    border: 1px solid rgba(40, 40, 40, 0.16);
+    border-radius: 999px;
+    background-color: #ffffff;
     font-family: v.$font-primary;
-    font-size: 1.25rem;
-    font-weight: 400;
+    font-size: v.$text-sm;
+    font-weight: 700;
+    color: v.$black-custom;
+    cursor: pointer;
+    @include v.focus-ring();
+
+    &:hover:not(:disabled){
+        border-color: rgba(40, 40, 40, 0.3);
+    }
+
+    // El verde queda en el fondo y en el tilde, no en el texto: $green-success sobre
+    // ese fondo claro mide ~3.4:1 y no llega a AA en tamaño de interfaz, y no existe
+    // un $green-success-deep como el que tienen el teal y el ámbar.
+    &.is-done{
+        border-color: transparent;
+        background-color: rgba(0, 150, 50, 0.14);
+
+        svg{
+            color: v.$green-success;
+        }
+    }
+
+    &:disabled{
+        opacity: 0.6;
+        cursor: progress;
+    }
+}
+
+.lesson-description{
+    max-width: 65ch;
+    margin: v.$space-xs 0 0;
+    font-size: v.$text-base;
+    line-height: 1.6;
+    color: rgba(40, 40, 40, 0.72);
+}
+
+.lesson-nav{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-xs;
+    margin-top: v.$space-xs;
+}
+
+// Deshabilitado es un <span>, no un <a> sin href: así no entra en el tab order ni
+// promete una navegación que no existe.
+.nav-button{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 1.1rem;
+    border: 1px solid rgba(40, 40, 40, 0.16);
+    border-radius: 999px;
+    background-color: #ffffff;
+    font-size: v.$text-sm;
+    font-weight: 700;
+    text-decoration: none;
+    color: v.$black-custom;
+    transition: translate 0.2s ease;
+    @include v.focus-ring();
+
+    &:hover{
+        translate: 0 v.$lift-control;
+    }
+
+    &.is-primary{
+        border-color: transparent;
+        background-color: v.$brand-color;
+        color: v.$white-custom;
+    }
+
+    &.is-disabled{
+        border-color: rgba(40, 40, 40, 0.1);
+        background-color: rgba(40, 40, 40, 0.05);
+        color: rgba(40, 40, 40, 0.38);
+        translate: none;
+    }
+}
+
+.viewer-loader,
+.viewer-message{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin: 0;
+    padding: v.$space-md v.$space-sm;
+    font-size: v.$text-base;
+    text-align: center;
+    color: rgba(40, 40, 40, 0.8);
+
+    &.on-dark{
+        color: rgba(233, 233, 233, 0.85);
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .nav-button{
+        transition: none;
+
+        &:hover{
+            translate: none;
+        }
+    }
 }

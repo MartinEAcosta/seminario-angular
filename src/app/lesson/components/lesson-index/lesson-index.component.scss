@@ -1,0 +1,282 @@
+@use '@variables' as v;
+
+// Dos verdes y un teal, con reparto fijo: el verde es "visto" (barra, tilde) y el
+// teal es "acá estás" (círculo de la actual, fila resaltada). El mock usa un verde
+// menta más claro; acá va $green-success, que es el token del sistema.
+$ink-muted: rgba(40, 40, 40, 0.58);
+$hairline: rgba(40, 40, 40, 0.09);
+
+:host{
+    display: block;
+}
+
+// La familia se declara una vez acá y la heredan los descendientes; los únicos
+// que hay que repetir son los <button>, que no heredan tipografía.
+.lesson-index{
+    display: flex;
+    flex-direction: column;
+    font-family: v.$font-primary;
+    // `height` estira la tarjeta sólo cuando el host tiene altura definida —el panel
+    // deslizante de abajo de 1024 px, que va `position: fixed` con `inset-block: 0`—.
+    // En la columna de escritorio el host mide auto, así que el porcentaje no
+    // resuelve y la tarjeta conserva su alto natural.
+    height: 100%;
+    max-height: 100%;
+    border-radius: 14px;
+    background-color: #ffffff;
+    border: 1px solid $hairline;
+    box-shadow: v.$shadow-surface-rest;
+    overflow: hidden;
+}
+
+.index-header{
+    padding: v.$space-xs;
+    border-bottom: 1px solid $hairline;
+}
+
+.header-top{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.index-title{
+    margin: 0;
+    font-size: v.$text-base;
+    font-weight: 700;
+    color: v.$black-custom;
+}
+
+.collapse-button{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $ink-muted;
+    cursor: pointer;
+    @include v.focus-ring();
+
+    &:hover{
+        background-color: rgba(40, 40, 40, 0.06);
+        color: v.$black-custom;
+    }
+}
+
+.progress-row{
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.7rem;
+}
+
+.progress-track{
+    flex: 1 1 auto;
+    height: 6px;
+    border-radius: 999px;
+    background-color: rgba(40, 40, 40, 0.1);
+    overflow: hidden;
+}
+
+.progress-fill{
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background-color: v.$green-success;
+    transition: width 0.25s ease;
+}
+
+.progress-count{
+    font-size: v.$text-sm;
+    font-variant-numeric: tabular-nums;
+    color: $ink-muted;
+}
+
+.index-loader,
+.index-message{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: v.$space-sm v.$space-xs;
+    font-size: v.$text-sm;
+    text-align: center;
+    color: $ink-muted;
+}
+
+.modules{
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.module + .module{
+    border-top: 1px solid $hairline;
+}
+
+.module-header{
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.7rem v.$space-xs;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    @include v.focus-ring(v.$brand-color, -2px);
+
+    &:hover{
+        background-color: rgba(40, 40, 40, 0.04);
+    }
+}
+
+.module-text{
+    display: grid;
+    gap: 0.15rem;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.module-title{
+    font-size: v.$text-sm;
+    font-weight: 700;
+    color: v.$black-custom;
+}
+
+.module-views{
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    color: $ink-muted;
+}
+
+.chevron{
+    flex: none;
+    color: $ink-muted;
+    transition: transform 0.2s ease;
+
+    &.is-open{
+        transform: rotate(180deg);
+    }
+}
+
+.lessons{
+    margin: 0;
+    padding: 0 0 0.4rem;
+    list-style: none;
+}
+
+// Sin el subtítulo de tipo del mock la fila queda de una línea: el padding es más
+// generoso que el suyo para que el índice no pierda su ritmo vertical.
+.lesson-row{
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0.5rem;
+    padding: 0.55rem 0.6rem;
+    border-radius: 10px;
+    text-decoration: none;
+    color: v.$black-custom;
+    @include v.focus-ring(v.$brand-color, -2px);
+
+    &:hover{
+        background-color: rgba(40, 40, 40, 0.05);
+    }
+
+    &.is-current{
+        background-color: rgba(0, 120, 140, 0.12);
+
+        .lesson-title{
+            font-weight: 700;
+        }
+    }
+}
+
+.lesson-state{
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border: 2px solid rgba(40, 40, 40, 0.2);
+    border-radius: 50%;
+    color: #ffffff;
+}
+
+.lesson-row.is-done .lesson-state{
+    border-color: v.$green-success;
+    background-color: v.$green-success;
+}
+
+// La vista gana sobre la actual en el círculo, así que el play sólo aparece
+// cuando la lección actual todavía no está vista.
+.lesson-row.is-current:not(.is-done) .lesson-state{
+    border-color: v.$brand-color;
+    background-color: v.$brand-color;
+}
+
+.lesson-title{
+    font-size: v.$text-sm;
+    line-height: 1.35;
+}
+
+.index-pill{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid $hairline;
+    border-radius: 999px;
+    background-color: #ffffff;
+    box-shadow: v.$shadow-chrome;
+    font-family: v.$font-primary;
+    color: v.$black-custom;
+    cursor: pointer;
+    transition: translate 0.2s ease;
+    @include v.focus-ring();
+
+    &:hover{
+        translate: 0 v.$lift-control;
+    }
+}
+
+.pill-label{
+    font-size: v.$text-sm;
+    font-weight: 700;
+}
+
+.pill-track{
+    width: 2.8rem;
+    height: 6px;
+    border-radius: 999px;
+    background-color: rgba(40, 40, 40, 0.12);
+    overflow: hidden;
+}
+
+.pill-fill{
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background-color: v.$green-success;
+}
+
+.pill-count{
+    font-size: v.$text-sm;
+    font-variant-numeric: tabular-nums;
+    color: $ink-muted;
+}
+
+@media (prefers-reduced-motion: reduce){
+    .progress-fill,
+    .chevron,
+    .index-pill{
+        transition: none;
+    }
+}

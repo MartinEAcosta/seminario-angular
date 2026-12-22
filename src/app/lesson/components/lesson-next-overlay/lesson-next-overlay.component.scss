@@ -1,0 +1,139 @@
+@use '@variables' as v;
+
+// El velo cubre el marco entero del media: su posicionado depende de que
+// `.media-frame` sea `position: relative`, que lo es.
+// `.video-js` no crea contexto de apilado propio (es `position: absolute` sin
+// `z-index`), así que sus hijos —barra de controles, botón grande de play— compiten
+// en el mismo contexto que el velo: el z-index tiene que ganarles a todos.
+:host{
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+}
+
+.next-overlay{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    width: 100%;
+    height: 100%;
+    padding: v.$space-sm;
+    background-color: rgba(10, 12, 14, 0.88);
+    font-family: v.$font-primary;
+    text-align: center;
+}
+
+// Teal aclarado: sobre esta sala oscura el teal de marca no llega a AA en tamaño
+// de interfaz.
+.overlay-kicker{
+    margin: 0;
+    font-size: v.$text-sm;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: v.$brand-color-bright;
+}
+
+.overlay-title{
+    max-width: 28ch;
+    margin: 0;
+    font-size: v.$text-lg;
+    font-weight: 800;
+    line-height: 1.3;
+    color: v.$white-custom;
+}
+
+.overlay-module{
+    margin: 0;
+    font-size: v.$text-sm;
+    color: rgba(233, 233, 233, 0.62);
+}
+
+.countdown{
+    display: grid;
+    place-items: center;
+    margin: 0.5rem 0;
+}
+
+.countdown-ring,
+.countdown-number{
+    grid-area: 1 / 1;
+}
+
+// Gira el trazo para que el barrido arranque arriba y no a las 3 en punto.
+.countdown-ring{
+    rotate: -90deg;
+}
+
+.ring-track{
+    stroke: rgba(233, 233, 233, 0.18);
+}
+
+.ring-progress{
+    stroke: v.$brand-color-bright;
+    transition: stroke-dashoffset 1s linear;
+}
+
+.countdown-number{
+    font-size: v.$text-lg;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: v.$white-custom;
+}
+
+.overlay-actions{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+}
+
+.overlay-action{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 1.2rem;
+    border-radius: 999px;
+    font-family: v.$font-primary;
+    font-size: v.$text-sm;
+    font-weight: 700;
+    cursor: pointer;
+    transition: translate 0.2s ease;
+    @include v.focus-ring(v.$brand-color-bright);
+
+    &:hover{
+        translate: 0 v.$lift-control;
+    }
+
+    &.is-primary{
+        border: 1px solid transparent;
+        background-color: #ffffff;
+        color: v.$black-custom;
+    }
+
+    &.is-ghost{
+        border: 1px solid v.$veil-border;
+        background-color: transparent;
+        color: v.$white-custom;
+
+        &:hover{
+            border-color: rgba(233, 233, 233, 0.32);
+        }
+    }
+}
+
+// El anillo deja de barrer, pero el timer sigue: la preferencia es sobre
+// movimiento, no sobre comportamiento.
+@media (prefers-reduced-motion: reduce){
+    .ring-progress,
+    .overlay-action{
+        transition: none;
+    }
+
+    .overlay-action:hover{
+        translate: none;
+    }
+}

@@ -117,6 +117,15 @@
         ],
         "createdAt": "2026-11-03T22:26:31.295Z",
         "reason": "dynamic [src] binds tempAvatar() ?? defaultAvatar (assets/user-profile.svg), resolves to a real asset at runtime; static analysis can't evaluate the binding. Same pre-existing pattern as original file."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/app/lesson/components/lesson-media/lesson-media.component.html"
+        ],
+        "createdAt": "2026-12-21T17:41:27.609Z",
+        "reason": "claude: src es [src]=\"mediaUrl()\", URL real del backend, y la rama solo renderiza con hasMedia() true"
       }
     ]
   }

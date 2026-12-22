@@ -1,0 +1,42 @@
+<div class="next-overlay" role="group" aria-label="Siguiente lección">
+    <p class="overlay-kicker">Siguiente lección</p>
+
+    <p class="overlay-title">{{ nextLessonTitle() }}</p>
+
+    @if( moduleUnit() !== null ){
+        <p class="overlay-module">Módulo {{ moduleUnit() }}</p>
+    }
+
+    <!-- El número es el que anuncia el tiempo que queda; el anillo es su
+         representación visual y por eso no se lee dos veces. -->
+    <div class="countdown" aria-live="polite">
+        <svg class="countdown-ring" viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">
+            <circle class="ring-track" cx="36" cy="36" [attr.r]="ringRadius" fill="none" stroke-width="4"/>
+            <circle
+                class="ring-progress"
+                cx="36"
+                cy="36"
+                [attr.r]="ringRadius"
+                fill="none"
+                stroke-width="4"
+                stroke-linecap="round"
+                [attr.stroke-dasharray]="ringCircumference"
+                [attr.stroke-dashoffset]="ringOffset()"/>
+        </svg>
+
+        <span class="countdown-number">{{ remainingSeconds() }}</span>
+    </div>
+
+    <div class="overlay-actions">
+        <button type="button" class="overlay-action is-primary" (click)="go.emit()">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="none" aria-hidden="true">
+                <path d="M8 5.5v13l11-6.5z"/>
+            </svg>
+            Ir ahora
+        </button>
+
+        <button type="button" class="overlay-action is-ghost" (click)="cancel.emit()">
+            Cancelar
+        </button>
+    </div>
+</div>

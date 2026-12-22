@@ -1,9 +1,9 @@
-<link href="https://unpkg.com/video.js@7/dist/video-js.min.css" rel="stylesheet">
-<link href="https://unpkg.com/@videojs/themes@1/dist/city/index.css" rel="stylesheet" />
-<video 
-    #target 
-    class="video-js vjs-layout-medium vjs-theme-city" 
-    controls 
-    playsinline 
+<!-- El CSS de video.js entra por el target `build` de angular.json, no por <link> a una CDN:
+     el skin propio vive en el .scss de este componente, que es global por ViewEncapsulation.None. -->
+<video
+    #target
+    class="video-js vjs-layout-medium"
+    controls
+    playsinline
     preload="auto">
 </video>

@@ -37,9 +37,6 @@
                 <app-loader />
             </div>
         }
-        @else if( curriculumState.error() ){
-            <p class="index-message">No pudimos cargar el contenido del curso.</p>
-        }
         @else if( modules().length === 0 ){
             <p class="index-message">Este curso todavía no tiene módulos publicados.</p>
         }

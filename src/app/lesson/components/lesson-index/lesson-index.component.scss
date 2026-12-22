@@ -16,6 +16,11 @@ $hairline: rgba(40, 40, 40, 0.09);
     display: flex;
     flex-direction: column;
     font-family: v.$font-primary;
+    // `height` estira la tarjeta sólo cuando el host tiene altura definida —el panel
+    // deslizante de abajo de 1024 px, que va `position: fixed` con `inset-block: 0`—.
+    // En la columna de escritorio el host mide auto, así que el porcentaje no
+    // resuelve y la tarjeta conserva su alto natural.
+    height: 100%;
     max-height: 100%;
     border-radius: 14px;
     background-color: #ffffff;

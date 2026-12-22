@@ -1,5 +1,9 @@
 @use '@variables' as v;
 
+// Lo que ocupa el header de la app arriba de todo: su `top: 16px` más sus 80 px de
+// alto (`header.component.scss:12-17`).
+$app-header-offset: 96px;
+
 // Dos columnas: índice y contenido. La tercera —el panel de comentarios de la
 // SPEC 22— entra como un track más en `.is-index-open` y como hermano del
 // `<main>`; nada de lo de acá hay que rehacer para sumarla.
@@ -24,16 +28,67 @@
 
 // El índice acompaña el scroll del contenido: la tarjeta se queda fija y la lista
 // de módulos scrollea por dentro (`.modules` ya tiene su propio overflow).
+//
+// El bloque `bp-down` va **antes** que el `bp-up` a propósito: los dos mixins
+// incluyen 1024 px exacto, y en ese ancho tiene que ganar la columna, que es lo que
+// pide la spec ("abajo de 1024 px el índice es overlay").
 .viewer-index{
     min-width: 0;
+
+    // Panel deslizante sobre el contenido. Apilarlo en vertical dejaba el temario a
+    // tres pantallas de scroll del video.
+    @include v.bp-down('lg'){
+        .is-index-open > &{
+            position: fixed;
+            inset-block: 0;
+            left: 0;
+            // Arriba del header de la app, que lleva `z-index: 1000`
+            // (`header.component.scss:17`): con menos, el header le tapa su propio
+            // título y el botón de cerrar, que es justo lo que hay que poder tocar.
+            z-index: 1100;
+            width: min(86vw, 20rem);
+            animation: index-slide-in 0.2s ease;
+        }
+    }
 
     @include v.bp-up('lg'){
         .is-index-open > &{
             position: sticky;
-            top: v.$space-xs;
-            max-height: calc(100vh - #{v.$space-sm} * 2);
+            // Abajo del header de la app, que es `sticky` a 16 px, mide 80 px de alto
+            // y lleva `z-index: 1000` (`header.component.scss:12-17`): pegándose más
+            // arriba, el índice le pasa por debajo y pierde su propia cabecera —la
+            // barra de progreso y el `x/y`— apenas se scrollea.
+            top: calc(#{$app-header-offset} + #{v.$space-xs});
+            max-height: calc(100vh - #{$app-header-offset} - #{v.$space-sm} * 2);
         }
     }
+}
+
+// Velo del panel: existe sólo mientras el índice está abierto y sólo abajo de
+// 1024 px. Es un <button> y no un <div> para que cerrar el panel tocando afuera
+// también se pueda con teclado.
+.index-scrim{
+    display: none;
+
+    @include v.bp-down('lg'){
+        .is-index-open > &{
+            display: block;
+            position: fixed;
+            inset: 0;
+            // Justo abajo del panel y arriba del header: el velo tiene que oscurecer
+            // la app entera, header incluido, o el panel no se lee como modal.
+            z-index: 1090;
+            border: 0;
+            padding: 0;
+            background-color: rgba(10, 12, 14, 0.5);
+            cursor: pointer;
+        }
+    }
+}
+
+@keyframes index-slide-in{
+    from{ translate: -100% 0; }
+    to{ translate: 0 0; }
 }
 
 .viewer-content{
@@ -41,24 +96,6 @@
     flex-direction: column;
     gap: v.$space-sm;
     min-width: 0;
-}
-
-.media-frame{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    border-radius: 14px;
-    background-color: #15181a;
-    overflow: hidden;
-}
-
-.lesson-image{
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
 }
 
 .lesson-breadcrumb{
@@ -176,6 +213,96 @@
     }
 }
 
+// Panel bloqueante: sin temario no hay visor que mostrar, así que ocupa el área
+// entera en vez de ser un aviso adentro de algo. Sin borde, sin radio y sin sombra:
+// no es una tarjeta sobre la página, es el estado de la página.
+.viewer-error{
+    // Todos los tracks: la grilla sigue en dos columnas porque `is-index-open`
+    // depende del índice, no de si hay temario, y sin esto el panel entra en la
+    // columna de 320 px del índice. `1 / -1` también cubre la tercera columna del
+    // día que entren los comentarios.
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 60vh;
+    padding: v.$space-lg v.$space-sm;
+    text-align: center;
+}
+
+.error-icon{
+    color: v.$red-warning;
+}
+
+.error-title{
+    margin: 0.5rem 0 0;
+    font-size: v.$text-xl;
+    font-weight: 800;
+    color: v.$black-custom;
+}
+
+// El motivo viene del backend y puede ser una frase entera: ancho acotado para que
+// no se lea como un renglón suelto.
+.error-reason{
+    max-width: 42ch;
+    margin: 0;
+    font-size: v.$text-base;
+    line-height: 1.55;
+    color: rgba(40, 40, 40, 0.72);
+}
+
+.error-actions{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: v.$space-xs;
+}
+
+.error-action{
+    padding: 0.6rem 1.2rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-family: v.$font-primary;
+    font-size: v.$text-sm;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: translate 0.2s ease;
+    @include v.focus-ring();
+
+    &:hover{
+        translate: 0 v.$lift-control;
+    }
+
+    &.is-primary{
+        background-color: v.$brand-color;
+        color: v.$white-custom;
+    }
+
+    &.is-ghost{
+        border-color: rgba(40, 40, 40, 0.16);
+        background-color: #ffffff;
+        color: v.$black-custom;
+    }
+}
+
+// Con la lección sin ubicar, el pie deja de ser una fila de dos extremos: los dos
+// botones apagados quedan juntos y la explicación ocupa su propio renglón.
+.lesson-nav.is-unresolved{
+    justify-content: flex-start;
+}
+
+.nav-note{
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: v.$text-sm;
+    color: rgba(40, 40, 40, 0.6);
+}
+
 .viewer-loader,
 .viewer-message{
     display: flex;
@@ -187,18 +314,21 @@
     font-size: v.$text-base;
     text-align: center;
     color: rgba(40, 40, 40, 0.8);
-
-    &.on-dark{
-        color: rgba(233, 233, 233, 0.85);
-    }
 }
 
 @media (prefers-reduced-motion: reduce){
-    .nav-button{
+    .nav-button,
+    .error-action{
         transition: none;
 
         &:hover{
             translate: none;
         }
+    }
+
+    // Mismo selector que el del panel, no sólo `.viewer-index`: con menos
+    // especificidad la animación seguiría ganando.
+    .is-index-open > .viewer-index{
+        animation: none;
     }
 }

@@ -35,9 +35,32 @@ export class CourseCurriculumState {
     stream : ( { params : id_course } ) => this.courseService.getCurriculumByCourseId( id_course ),
   });
 
-  public curriculum = computed<CourseCurriculum | null>( () => this.curriculumResource.value() ?? null );
+  /**
+   * `hasValue()` y no `value() ?? null`: con el resource en error —el 401 del
+   * curriculum cuando el alumno no está inscripto— leer `value()` **tira**
+   * `ResourceValueError`, y la excepción escapa por el `computed` hasta el template.
+   */
+  public curriculum = computed<CourseCurriculum | null>( () =>
+    this.curriculumResource.hasValue() ? this.curriculumResource.value() : null
+  );
+
   public isLoading = computed<boolean>( () => this.curriculumResource.isLoading() );
   public error = computed( () => this.curriculumResource.error() );
+
+  /**
+   * Sin temario no hay visor: cualquier error levanta el panel bloqueante de la
+   * página. Incluye el `reload()` de reconciliación que dispara
+   * `toggleLessonCompleted`, así que un fallo ahí interrumpe al alumno aunque el
+   * `PUT` haya salido bien — es la decisión tomada: error ⇒ bloqueo, sin excepciones.
+   */
+  public isUnavailable = computed<boolean>( () => !!this.error() );
+
+  /**
+   * El motivo tal como lo cuenta el backend. `apiError` ya resolvió de dónde sale
+   * —el `error` del sobre, o el texto propio de la operación si no hay ninguno
+   * usable— así que acá no se vuelve a decidir nada.
+   */
+  public errorMessage = computed<string | null>( () => this.error()?.message ?? null );
 
   public modules = computed<CurriculumModule[]>( () => this.curriculum()?.modules ?? [] );
   public lessons = computed<CurriculumLesson[]>( () => this.modules().flatMap( module => module.lessons ) );
@@ -85,6 +108,11 @@ export class CourseCurriculumState {
 
   loadCurriculum( id_course : string ) : void {
     this.requestedCourseId.set( id_course );
+  }
+
+  /** Reintento manual del panel de error, para no exponer el resource al template. */
+  retry( ) : void {
+    this.curriculumResource.reload();
   }
 
   /** La lección en una posición del aplanado, o `null` fuera de rango (los extremos). */

@@ -1,15 +1,159 @@
 @use '@variables' as v;
 
+// Skin propio de video.js, con los tokens del sistema.
+//
+// **Estas reglas son globales**: el componente usa `ViewEncapsulation.None`, que es
+// la única forma de alcanzar el DOM que video.js construye por fuera de la plantilla.
+// Por eso todo cuelga de `.video-js` —la clase que el player se pone a sí mismo— y
+// no hay un solo selector suelto.
+//
+// Reemplaza a los dos <link> a unpkg que vivían en el template: traían el CSS de la
+// v7 contra un runtime v8 y dependían de una CDN para que el player no se viera roto.
+// El CSS base ahora entra por el target `build` de angular.json; acá va sólo lo que
+// lo pinta como la app.
+$player-ink: rgba(233, 233, 233, 0.78);
+$player-chrome: rgba(10, 12, 14, 0.74);
+
+// El `inset` no es decorativo: `.media-frame` centra con flex, así que sin anclas el
+// absoluto cae en su posición estática —la del elemento ya centrado— y el player
+// aparece corrido hacia abajo y a la derecha en vez de llenar el marco.
 .video-js {
     position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
+    font-family: v.$font-primary;
 }
 
+// Botón grande de play: círculo teal centrado. Los !important son contra las reglas
+// de posición del CSS base, que lo ancla arriba a la izquierda.
 .video-js .vjs-big-play-button {
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  margin: 0 !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    width: 4.5rem;
+    height: 4.5rem;
+    transform: translate(-50%, -50%) !important;
+    margin: 0 !important;
+    border: 0;
+    border-radius: 50%;
+    background-color: v.$brand-color;
+    line-height: 4.5rem;
+    color: v.$white-custom;
+    transition: background-color 0.2s ease;
+    @include v.focus-ring(v.$brand-color-bright);
+}
+
+.video-js:hover .vjs-big-play-button,
+.video-js .vjs-big-play-button:focus {
+    background-color: v.$brand-color-deep;
+}
+
+.video-js .vjs-control-bar {
+    height: 3rem;
+    padding: 0 0.35rem;
+    background-color: $player-chrome;
+    color: v.$white-custom;
+}
+
+.video-js .vjs-button > .vjs-icon-placeholder::before {
+    line-height: 3rem;
+}
+
+.video-js .vjs-control:hover {
+    color: v.$brand-color-bright;
+}
+
+.video-js .vjs-control {
+    @include v.focus-ring(v.$brand-color-bright, -2px);
+}
+
+// Barra de progreso: el riel es un velo claro, lo cargado un velo un poco más
+// marcado y lo reproducido el teal de marca.
+.video-js .vjs-progress-control .vjs-progress-holder {
+    height: 5px;
+    margin: 0 0.6rem;
+    border-radius: 999px;
+    background-color: rgba(233, 233, 233, 0.22);
+}
+
+.video-js .vjs-load-progress,
+.video-js .vjs-load-progress div {
+    background-color: rgba(233, 233, 233, 0.34);
+}
+
+.video-js .vjs-play-progress {
+    border-radius: 999px;
+    background-color: v.$brand-color-bright;
+}
+
+// La perilla del progreso: el CSS base la dibuja como un glifo en un ::before.
+.video-js .vjs-play-progress::before {
+    top: -0.28em;
+    font-size: 0.85em;
+    color: v.$brand-color-bright;
+}
+
+.video-js .vjs-volume-level,
+.video-js .vjs-volume-level::before {
+    background-color: v.$brand-color-bright;
+    color: v.$brand-color-bright;
+}
+
+// El artboard muestra `4:12 / 11:05`, no el tiempo restante que video.js trae
+// visible por defecto.
+.video-js .vjs-current-time,
+.video-js .vjs-time-divider,
+.video-js .vjs-duration {
+    display: flex;
+    align-items: center;
+    padding: 0 0.15rem;
+    font-size: v.$text-sm;
+    font-variant-numeric: tabular-nums;
+    color: $player-ink;
+}
+
+.video-js .vjs-remaining-time {
+    display: none;
+}
+
+.video-js .vjs-playback-rate .vjs-playback-rate-value {
+    font-size: v.$text-sm;
+    font-weight: 700;
+    line-height: 3rem;
+}
+
+// Menús (velocidad, subtítulos): panel oscuro elevado con borde de tono, que es la
+// regla de elevación sobre sala oscura.
+.video-js .vjs-menu-content {
+    border: 1px solid v.$veil-border;
+    border-radius: 10px;
+    background-color: rgba(16, 18, 20, 0.96);
+    font-size: v.$text-sm;
+}
+
+.video-js .vjs-menu li {
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    text-transform: none;
+}
+
+.video-js .vjs-menu li:hover,
+.video-js .vjs-menu li:focus-visible {
+    background-color: rgba(233, 233, 233, 0.12);
+}
+
+.video-js .vjs-menu li.vjs-selected {
+    background-color: v.$brand-color;
+    color: v.$white-custom;
+}
+
+.video-js .vjs-loading-spinner {
+    border-color: v.$brand-color-bright;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .video-js .vjs-big-play-button {
+        transition: none;
+    }
 }

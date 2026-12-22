@@ -1,13 +1,14 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { CourseCurriculumState } from '@course/state/course-curriculum-state';
 import { EnrollmentState } from '@enrollment/state/enrollment-state';
 import { LessonIndexComponent } from '@lesson/components/lesson-index/lesson-index.component';
+import { LessonMediaComponent } from '@lesson/components/lesson-media/lesson-media.component';
+import { LessonNextOverlayComponent } from '@lesson/components/lesson-next-overlay/lesson-next-overlay.component';
 import { LessonState } from '@lesson/state/lesson-state';
 import { LoaderComponent } from '@shared/components/loader/loader.component';
 import { ToastService } from '@shared/services/toast/toast.service';
-import { VjsPlayerComponent } from '@shared/components/vjs-player/vjs-player.component';
 
 /** El índice abierto o cerrado sobrevive al reload */
 const INDEX_OPEN_KEY = 'lesson-index-open';
@@ -16,7 +17,7 @@ const INDEX_OPEN_KEY = 'lesson-index-open';
   selector: 'app-lesson-viewer-page',
   templateUrl: './lesson-viewer-page.component.html',
   styleUrl: './lesson-viewer-page.component.scss',
-  imports: [ LessonIndexComponent , LoaderComponent , RouterLink , VjsPlayerComponent ],
+  imports: [ LessonIndexComponent , LessonMediaComponent , LessonNextOverlayComponent , LoaderComponent , RouterLink ],
 })
 export class LessonViewerPageComponent {
 
@@ -24,6 +25,7 @@ export class LessonViewerPageComponent {
   lessonState = inject(LessonState);
   curriculumState = inject(CourseCurriculumState);
   private toastService = inject(ToastService);
+  private router = inject(Router);
 
   // Por el withComponentInputBinding() del router: ':id_enrollment' y, si la URL lo
   // trae, ':id_lesson'.
@@ -35,8 +37,16 @@ export class LessonViewerPageComponent {
   // estado por defecto del diseño.
   isIndexOpen = signal<boolean>( localStorage.getItem( INDEX_OPEN_KEY ) !== 'false' );
 
+  /** El velo de fin de video. Sólo se muestra si hay próxima lección. */
+  isNextOverlayVisible = signal<boolean>(false);
+
 
   selectedLesson = computed( () => this.lessonState.selectedLesson() );
+
+  // Por el id y no por el objeto: lo que sigue sólo tiene que recalcular cuando la
+  // lección *cambia*, no cuando el resource devuelve otra instancia de la misma.
+  private currentLessonId = computed<string | null>( () => this.selectedLesson()?.id ?? null );
+
   isLoadingLesson = computed( () => this.lessonState.isLoadingLesson() );
   lessonError = computed( () => this.lessonState.error() );
 
@@ -45,14 +55,14 @@ export class LessonViewerPageComponent {
   id_course = computed<string | null>( () => this.enrollmentState.selectedEnrollment()?.course.id_course ?? null );
 
   currentLesson = computed( () => {
-    const id_lesson = this.selectedLesson()?.id;
+    const id_lesson = this.currentLessonId();
     if( !id_lesson ) return null;
 
     return this.curriculumState.lessonById( id_lesson );
   });
 
   currentModule = computed( () => {
-    const id_lesson = this.selectedLesson()?.id;
+    const id_lesson = this.currentLessonId();
     if( !id_lesson ) return null;
 
     return this.curriculumState.moduleOfLesson( id_lesson );
@@ -76,6 +86,14 @@ export class LessonViewerPageComponent {
     return position === undefined ? null : this.curriculumState.lessonAt( position + 1 );
   });
 
+  /** El `Módulo N` que el velo de fin de video muestra bajo el título de la próxima. */
+  nextLessonModule = computed( () => {
+    const next = this.nextLesson();
+    if( !next ) return null;
+
+    return this.curriculumState.moduleOfLesson( next.id );
+  });
+
   /**
    * El `Lección N de M` del breadcrumb es **dentro del módulo**, no sobre el curso
    * entero: en el artboard, la segunda lección de un módulo de cuatro dice "Lección 2
@@ -83,7 +101,7 @@ export class LessonViewerPageComponent {
    * campo del autor y nada garantiza que sea contiguo ni que arranque en 1.
    */
   lessonNumberInModule = computed<number | null>( () => {
-    const id_lesson = this.selectedLesson()?.id;
+    const id_lesson = this.currentLessonId();
     const module = this.currentModule();
     if( !id_lesson || !module ) return null;
 
@@ -111,19 +129,17 @@ export class LessonViewerPageComponent {
       const id_course = this.id_course();
       if( id_course ) this.curriculumState.loadCurriculum( id_course );
     });
+
+    // Cambiar de lección baja el velo: si se navegó desde el índice o desde
+    // `Anterior` mientras corría la cuenta regresiva, el velo anunciaba una próxima
+    // lección que ya no es la que sigue.
+    effect( () => {
+      this.currentLessonId();
+      this.isNextOverlayVisible.set( false );
+    });
   }
 
-  /**
-   * Persiste acá y no en un `effect` sobre `isIndexOpen`: el único origen del cambio
-   * es este método, así que el efecto sólo agregaba una escritura redundante al
-   * entrar a la página. Si algún día algo más mueve la señal, tiene que persistir
-   * también —o volver al efecto.
-   */
-  /**
-   * Alterna el estado de la lección que se está viendo. El estado decide si va PUT o
-   * DELETE según el `is_completed` que tiene en el curriculum; acá sólo se aporta el
-   * `id_course` —que sale de la inscripción— y quién muestra el error.
-   */
+
   toggleCompleted( ) : void {
     const id_course = this.id_course();
     const id_lesson = this.selectedLesson()?.id;
@@ -139,6 +155,39 @@ export class LessonViewerPageComponent {
   toggleIndex( ) : void {
     this.isIndexOpen.update( isOpen => !isOpen );
     localStorage.setItem( INDEX_OPEN_KEY , String( this.isIndexOpen() ) );
+  }
+
+  /**
+   * Fin del video: marca la lección y levanta el velo del autoavance.
+   *
+   * Las dos cosas son independientes —se marca igual aunque sea la última lección del
+   * curso, que es cuando no hay velo— y el orden no importa: marcar recarga el
+   * curriculum, que no toca ni la lección actual ni cuál es la próxima.
+   */
+  onVideoEnded( ) : void {
+    this.markCurrentAsSeen();
+
+    if( this.nextLesson() ) this.isNextOverlayVisible.set( true );
+  }
+
+  private markCurrentAsSeen( ) : void {
+    const lesson = this.currentLesson();
+    if( !lesson || lesson.is_completed ) return;
+
+    this.toggleCompleted();
+  }
+
+  goToNextLesson( ) : void {
+    const next = this.nextLesson();
+    const id_enrollment = this.id_enrollment();
+    if( !next || !id_enrollment ) return;
+
+    this.isNextOverlayVisible.set( false );
+    this.router.navigate([ '/enrollment' , id_enrollment , 'lesson' , next.id ]);
+  }
+
+  dismissNextOverlay( ) : void {
+    this.isNextOverlayVisible.set( false );
   }
 
 }

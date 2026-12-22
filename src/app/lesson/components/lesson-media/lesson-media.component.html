@@ -1,0 +1,62 @@
+<div class="media-frame">
+    @if( isLoading() ){
+        <div class="media-loader">
+            <app-loader />
+        </div>
+    }
+    @else if( hasError() ){
+        <p class="media-message">No pudimos cargar la lección. Intentá de nuevo más tarde.</p>
+    }
+    @else if( !hasMedia() ){
+        <p class="media-message">Esta lección no tiene material adjunto.</p>
+    }
+    @else {
+        @switch( resourceType() ){
+            @case( 'video' ){
+                <app-vjs-player
+                    [options]="videoOptions()"
+                    (ended)="ended.emit()"
+                    (timeupdate)="timeupdate.emit($event)" />
+            }
+            @case( 'image' ){
+                <figure class="image-frame" #imageFrame>
+                    <img class="lesson-image" [src]="mediaUrl()" [alt]="lesson()?.title ?? ''" />
+
+                    <button
+                        type="button"
+                        class="expand-button"
+                        (click)="expandImage()"
+                        aria-label="Ver la imagen en pantalla completa">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 4H4v5M15 4h5v5M15 20h5v-5M9 20H4v-5"/>
+                        </svg>
+                    </button>
+                </figure>
+            }
+            <!-- Documento, `resource_type` en null y cualquier valor desconocido caen
+                 todos acá: la unión es más ancha que el contrato y no se puede usar
+                 para exhaustividad. El visor PDF real quedó fuera de alcance. -->
+            @default {
+                <div class="document-placeholder">
+                    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor"
+                        stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+                        <path d="M14 3v5h5M9 13h6M9 17h4"/>
+                    </svg>
+
+                    <p class="document-name">{{ fileName() }}</p>
+                    <p class="document-hint">Este material se abre aparte: todavía no se previsualiza acá.</p>
+
+                    <a class="document-action" [href]="mediaUrl()" target="_blank" rel="noopener">
+                        Abrir material
+                    </a>
+                </div>
+            }
+        }
+    }
+
+    <!-- El overlay de fin de video. Va adentro del marco porque lo tapa, pero cuándo
+         aparece lo decide la página. -->
+    <ng-content />
+</div>

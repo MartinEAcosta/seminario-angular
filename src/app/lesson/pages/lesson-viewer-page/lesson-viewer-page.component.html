@@ -10,7 +10,43 @@
     @else if( enrollmentState.error() ){
         <p class="viewer-message">No pudimos cargar esta inscripción. Intentá de nuevo más tarde.</p>
     }
+    <!-- Sin temario no hay visor: ni el índice, ni el pie, ni el botón de vista
+         pueden decir nada, así que la pantalla lo dice de frente en vez de degradar
+         a algo que se lee como "curso vacío". Sólo cuando NO hay temario previo:
+         ver `isUnavailable`. -->
+    @else if( curriculumState.isUnavailable() ){
+        <section class="viewer-error" role="alert">
+            <svg class="error-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor"
+                stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4.3 2.9 20.1h18.2L12 4.3Z"/>
+                <path d="M12 10.2v3.9M12 17.2h.01"/>
+            </svg>
+
+            <h1 class="error-title">No pudimos cargar el contenido del curso</h1>
+
+            <!-- El motivo que manda el backend; el fallback ya lo puso `apiError`. -->
+            <p class="error-reason">{{ curriculumState.errorMessage() ?? 'Intentá de nuevo en unos minutos.' }}</p>
+
+            <div class="error-actions">
+                <button type="button" class="error-action is-primary" (click)="curriculumState.retry()">
+                    Reintentar
+                </button>
+
+                <a class="error-action is-ghost" routerLink="/enrollment">Volver a la biblioteca</a>
+            </div>
+        </section>
+    }
     @else if( enrollmentState.selectedEnrollment() ){
+        <!-- Cierra el panel deslizante tocando afuera. El CSS lo muestra sólo abajo
+             de 1024 px, donde el índice deja de ser columna. -->
+        @if( isIndexOpen() ){
+            <button
+                type="button"
+                class="index-scrim"
+                (click)="toggleIndex()"
+                aria-label="Ocultar el contenido del curso"></button>
+        }
+
         <app-lesson-index
             class="viewer-index"
             [id_enrollment]="id_enrollment()!"
@@ -19,42 +55,29 @@
             (toggle)="toggleIndex()" />
 
         <main class="viewer-content">
-            <!-- El marco del media es provisorio: pasa a `lesson-media` junto con las
-                 ramas por tipo de contenido. -->
-            <div class="media-frame">
-                @if( isLoadingLesson() ){
-                    <div class="viewer-loader">
-                        <app-loader />
-                    </div>
+            <app-lesson-media
+                [lesson]="selectedLesson()"
+                [isLoading]="isLoadingLesson()"
+                [hasError]="!!lessonError()"
+                (ended)="onVideoEnded()">
+
+                <!-- Proyectado adentro del marco para taparlo. Existe sólo mientras
+                     se muestra: el componente es el dueño del timer, así que
+                     cancelar es destruirlo. -->
+                @if( isNextOverlayVisible() && nextLesson(); as next ){
+                    <app-lesson-next-overlay
+                        [nextLessonTitle]="next.title"
+                        [moduleUnit]="nextLessonModule()?.unit ?? null"
+                        (go)="goToNextLesson()"
+                        (cancel)="dismissNextOverlay()" />
                 }
-                @else if( lessonError() ){
-                    <p class="viewer-message on-dark">No pudimos cargar la lección. Intentá de nuevo más tarde.</p>
-                }
-                @else if( selectedLesson()?.file?.resource_type === 'video' ){
-                    <app-vjs-player [options]="{
-                            fluid: true,
-                            aspectRatio: '16:9',
-                            autoplay: true,
-                            sources: [
-                                {
-                                    src: selectedLesson()!.file?.url ?? '',
-                                    type: 'video/webm'
-                                }
-                            ],
-                            language: 'es'
-                        }"
-                    />
-                }
-                @else if( selectedLesson()?.file?.resource_type === 'image' ){
-                    <img class="lesson-image" [src]="selectedLesson()!.file?.url" [alt]="selectedLesson()!.title" />
-                }
-            </div>
+            </app-lesson-media>
 
             @if( selectedLesson(); as lesson ){
                 <section class="lesson-meta">
                     @if( currentModule(); as module ){
                         <p class="lesson-breadcrumb">
-                            Módulo {{ module.unit }} · {{ module.title }}
+                            {{ module.title }}
                             @if( lessonNumberInModule(); as lessonNumber ){
                                 · Lección {{ lessonNumber }} de {{ module.lessons.length }}
                             }
@@ -80,6 +103,15 @@
                                     <path d="M5 12.5l4.5 4.5L19 7.5"/>
                                 </svg>
                                 {{ curriculumLesson.is_completed ? 'Vista' : 'Marcar como vista' }}
+                            </button>
+                        }
+                        @else {
+                            <button type="button" class="seen-button" disabled>
+                                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                                    stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12.5l4.5 4.5L19 7.5"/>
+                                </svg>
+                                Marcar como vista
                             </button>
                         }
                     </div>
@@ -131,6 +163,31 @@
                                 </svg>
                             </span>
                         }
+                    </nav>
+                }
+                @else {
+                    <!-- El temario cargó pero esta lección no está en el árbol: puede
+                         ser un `:id_lesson` de otro curso, o el curriculum todavía en
+                         camino. Los botones se quedan a la vista y apagados: que el pie
+                         desaparezca sin decir nada es peor que un control gris. -->
+                    <nav class="lesson-nav is-unresolved" aria-label="Navegación entre lecciones">
+                        <span class="nav-button is-disabled" aria-disabled="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M14 7l-5 5 5 5"/>
+                            </svg>
+                            Anterior
+                        </span>
+
+                        <span class="nav-button is-primary is-disabled" aria-disabled="true">
+                            Siguiente lección
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M10 7l5 5-5 5"/>
+                            </svg>
+                        </span>
+
+                        <p class="nav-note">No encontramos esta lección en el temario del curso, así que no podemos decirte cuál sigue.</p>
                     </nav>
                 }
             }
